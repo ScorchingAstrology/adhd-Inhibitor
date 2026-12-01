@@ -101,7 +101,7 @@ input[type=text],input[type=time]{font:16px "Nunito Sans",sans-serif;min-height:
 input[type=time]{width:auto;font-weight:700;font-variant-numeric:tabular-nums}
 .ed{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
 .ed.fixed input[type=time]{border-color:var(--ink);background:var(--tint)}
-.mk{min-height:44px;font:600 14px "Nunito Sans",sans-serif;padding:0 8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:108px;font-size:13px;padding:0 4px}
+.mk{min-height:44px;font:600 13px "Nunito Sans",sans-serif;padding:0 4px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:128px}
 .mtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;border:1.5px solid var(--ink);font:700 11px "Nunito Sans",sans-serif;vertical-align:2px;text-decoration:none}
 .x .ic{margin:0}.x{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--soft);font-size:20px}
 .add{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:14px}
@@ -458,7 +458,7 @@ const pToday=pn=>isRec(pn)?pn.days.includes(todayIdx()):pn.date===dateKey();
 const pLate=pn=>!isRec(pn)&&pn.date&&pn.date<dateKey()&&!pn.done;
 function pWhen(pn){const w=pWhen0(pn);return pn.time?(w?w+" · "+pn.time:"Saat "+pn.time):w}
 function pWhen0(pn){
-  if(isRec(pn))return pn.days.length===7?"Her gün":"Her "+pn.days.slice().sort().map(d=>SH[d]).join(", ");
+  if(isRec(pn)){const g=dayGroup(pn.days);return /^Her|^Hafta|^Pazar/.test(g)?g:"Her "+g}
   if(!pn.date)return"";const d=new Date(pn.date+"T12:00"),t=new Date(dateKey()+"T12:00"),diff=Math.round((d-t)/864e5);
   const s=d.getDate()+" "+AYLAR[d.getMonth()].slice(0,3)+" "+SH[(d.getDay()+6)%7];
   return diff===0?"Bugün":diff===1?"Yarın":diff===-1?"Dün · "+s:s;
@@ -484,8 +484,11 @@ function askPin(title,pn,cb){
     cb(r)};
   dlg.returnValue="";dlg.showModal();setTimeout(()=>$("pinTxt").focus(),50);
 }
-function syncRun(pn,dn){const r=run();if(!r)return;state.days[todayIdx()].forEach(t=>{if(t.pinId===pn.id){if(dn)r.done[t.id]=r.done[t.id]||Date.now();else delete r.done[t.id]}})}
-function inPlan(pn){const ds=[];state.days.forEach((d,i)=>{d.forEach(t=>{if(t.pinId===pn.id)ds.push(SH[i]+" "+t.end)})});return ds.join(", ")}
+const nrm=s=>(s||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N} ]/gu," ").replace(/\s+/g," ").trim();
+function sameTask(t,pn){if(t.pinId)return t.pinId===pn.id;const a=nrm(t.name),b=nrm(pn.text);return b.length>2&&(a===b||a.endsWith(" "+b))}
+function syncRun(pn,dn){const r=run();if(!r)return;let n=0;sorted(todayIdx()).forEach(t=>{if(sameTask(t,pn)){if(dn){if(!r.done[t.id]){r.done[t.id]=Date.now();n++}}else if(r.done[t.id]){delete r.done[t.id];n++}}});if(n)setTimeout(()=>toast(dn?"Rutindeki aynı adım da işaretlendi ✓":"Rutindeki aynı adımın işareti de kaldırıldı"),400)}
+function dayGroup(ds){ds=[...new Set(ds)].sort();const k=ds.join(",");if(ds.length===7)return"Her gün";if(k==="0,1,2,3,4")return"Hafta içi";if(k==="5,6")return"Hafta sonu";if(k==="0,1,2,3,4,5")return"Pazar hariç her gün";return ds.map(d=>SH[d]).join(", ")}
+function inPlan(pn){const by={};state.days.forEach((d,i)=>{d.forEach(t=>{if(sameTask(t,pn))(by[t.end]=by[t.end]||[]).push(i)})});return Object.entries(by).sort().map(([tm,ds])=>dayGroup(ds)+" "+tm).join(" · ")}
 function toPlanDialog(pn){
   const r=roomAt(pn.x,pn.y),name=(r?r.name+": ":"")+pn.text;
   const def=isRec(pn)?pn.days:pn.date?[(new Date(pn.date+"T12:00").getDay()+6)%7]:[todayIdx()];
@@ -683,6 +686,7 @@ function moveDialog(){
     toast("Verilerin yüklendi ✓")};
   dlg.returnValue="";dlg.showModal();
 }
+const MARKS={start:"Mesai başı",lunch:"Öğle arası",lunchEnd:"Öğle arası sonu",end:"Mesai sonu",sleep:"Uyuma saati"};
 const SAV=()=>state.saved||(state.saved=[]);
 function dayDateLabel(d,year){const n=new Date();n.setDate(n.getDate()+(d-todayIdx()));return n.getDate()+" "+AYLAR[n.getMonth()]+(year?" "+n.getFullYear():"")+" "+DAYS[d]}
 function renderSaved(){
@@ -966,8 +970,8 @@ function renderList(){
       if(t._later){const d=!!r.done[t.id];return `<li class="task later${d?" done":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}<span class="mtag">Ertelendi</span></span><input type="time" class="lt" data-lt="${t.id}" aria-label="Yeni saat" title="Saatini yaz"><span class="ltb"><button class="pp" data-ltom="${t.id}">Yarına</button><button class="pp" data-lundo="${t.id}">Geri al</button></span></li>`}
       if(sk)return `<li class="task skipped"><span class="chk"><span class="bx" style="opacity:.4"></span></span><span class="nm">${esc(t.name)}<span class="mtag">Yarına ertelendi</span></span><span class="tm">${t.end}</span><button class="pp" data-unskip="${t.id}" title="Ertelemeyi geri al">Geri al</button></li>`;
       const d=!!r.done[t.id],cur=st&&st.cur&&st.cur.t.id===t.id,late=!d&&endMs(t)<=now;
-      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}${t.mark?`<span class="mtag">${t.mark==="start"?"Mesai başı":"Mesai sonu"}</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span>${d?`<span></span>`:`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}${d?noteRow(t):""}</li>`}
-    return `<li class="ed${t.mark?" fixed":""}"><input type="time" value="${t.end}" data-t="${t.id}"${t.mark?' title="Sabit saat: diğer adımlar kaysa da bu kaymaz"':""} aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"${t.once?' title="Ertelenen tek seferlik adım"':""}><select class="mk" data-mk="${t.id}" aria-label="Mesai işareti"><option value=""${!t.mark?" selected":""}>—</option><option value="start"${t.mark==="start"?" selected":""}>Mesai başı</option><option value="end"${t.mark==="end"?" selected":""}>Mesai sonu</option></select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="x" data-del="${t.id}" aria-label="Sil" title="Sil">×</button></li>`;
+      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span>${d?`<span></span>`:`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}${d?noteRow(t):""}</li>`}
+    return `<li class="ed${t.mark?" fixed":""}"><input type="time" value="${t.end}" data-t="${t.id}"${t.mark?' title="Sabit saat: diğer adımlar kaysa da bu kaymaz"':""} aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"${t.once?' title="Ertelenen tek seferlik adım"':""}><select class="mk" data-mk="${t.id}" aria-label="Sabit saat işareti"><option value=""${!t.mark?" selected":""}>—</option>${Object.entries(MARKS).map(([k,v])=>`<option value="${k}"${t.mark===k?" selected":""}>${v}</option>`).join("")}</select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="x" data-del="${t.id}" aria-label="Sil" title="Sil">×</button></li>`;
   }).join("");
 }
 
@@ -1072,7 +1076,7 @@ document.addEventListener("click",e=>{
     const tk=dkFor((todayIdx()+1)%7),E=EXT();(E[tk]=E[tk]||[]).push({id:uid(),name:t.name,end:t._ov||t.end,once:true,...(t.pinId?{pinId:t.pinId}:{})});
     if(r.later)delete r.later[id];r.skip=r.skip||{};r.skip[id]=true;lastCur=null;save();render();toast("“"+t.name+"” yarının planına eklendi");return}
   if(b.dataset.unskip){const r=run();if(r&&r.skip){const id=b.dataset.unskip;delete r.skip[id];const tk=dkFor((todayIdx()+1)%7),t=sortedRun(todayIdx(),true).find(x=>x.id===id),E=EXT();if(t&&E[tk]){const i=E[tk].findIndex(x=>x.once&&x.name===t.name);if(i>=0)E[tk].splice(i,1)}save();render();toast("Ertelemeyi geri aldın")}return}
-  if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=state.days[todayIdx()].find(x=>x.id===id),pn=st&&st.pinId&&state.home&&state.home.pins.find(x=>x.id===st.pinId);if(pn&&pDone(pn)===!!r.done[id])pToggle(pn)}if(r.done[id])delete r.done[id];else{r.done[id]=Date.now();{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)])}lastCur=null;save();render();return}
+  if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=sorted(todayIdx()).find(x=>x.id===id);if(st&&state.home){const will=!r.done[id];let n=0;state.home.pins.filter(pn=>sameTask(st,pn)).forEach(pn=>{if(pDone(pn)!==will){pToggle(pn);n++}});if(n)setTimeout(()=>toast(will?"Ev planındaki aynı iş de tamamlandı ✓":"Ev planındaki işin işareti de kaldırıldı"),900)}}if(r.done[id])delete r.done[id];else{r.done[id]=Date.now();{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)])}lastCur=null;save();render();return}
   if(b.id==="startBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}keepAwake();playIntro(()=>{state.runs[dateKey()]={startedAt:Date.now(),done:{}};prune();lastCur=null;save();render()});return}
   if(b.id==="cityBtn"){cityDialog();return}
   if(b.id==="pvOutro"){playOutro(true);return}
@@ -1106,7 +1110,7 @@ document.addEventListener("change",e=>{
     if(k&&t.value&&t.value!==k.end){const d=toM(t.value)-toM(k.end),after=ts.slice(i+1);
       k.end=t.value;after.forEach(x=>{x.end=fromM(toM(x.end)+d)});save();render();
       if(after.length)toast("Sonraki "+after.length+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı ✓")}}
-  if(t.dataset.mk!==undefined&&t.dataset.mk){const k=sorted(sel).find(x=>x.id===t.dataset.mk);if(k){if(t.value){state.days[sel].forEach(x=>{if(x.mark===t.value)delete x.mark})}if(t.value)k.mark=t.value;else delete k.mark;save();renderList();toast(t.value==="start"?"Mesai başlangıcı işaretlendi":t.value==="end"?"Mesai bitişi işaretlendi. Bunu tamamladığında kutlama var!":"İşaret kaldırıldı")}return}
+  if(t.dataset.mk!==undefined&&t.dataset.mk){const k=sorted(sel).find(x=>x.id===t.dataset.mk);if(k){if(t.value){state.days[sel].forEach(x=>{if(x.mark===t.value)delete x.mark})}if(t.value)k.mark=t.value;else delete k.mark;save();renderList();toast(!t.value?"İşaret kaldırıldı":t.value==="end"?"Mesai sonu işaretlendi, sabit saat. Bunu tamamladığında kutlama var!":MARKS[t.value]+" işaretlendi, sabit saat. Diğer adımlar kaysa da bu kaymaz.")}return}
   if(t.dataset.lt)return;
   if(t.dataset.n){const k=sorted(sel).find(x=>x.id===t.dataset.n);if(k&&t.value.trim()){k.name=t.value.trim();save();renderNow()}}
 });
@@ -1116,7 +1120,7 @@ function commitTime(t){
   if(!/^\d{2}:\d{2}$/.test(t.value)){t.value=k.end;return}
   if(t.value===k.end)return;
   const d=toM(t.value)-toM(k.end);
-  if(k.mark){k.end=t.value;save();render();toast((k.mark==="start"?"Mesai başlangıcı":"Mesai bitişi")+" "+t.value+" olarak ayarlandı. Sabit saat, diğer adımlar kaymadı.");return}
+  if(k.mark){k.end=t.value;save();render();toast((MARKS[k.mark]||"Sabit adım")+" "+t.value+" olarak ayarlandı. Sabit saat, diğer adımlar kaymadı.");return}
   const after=ts.slice(i+1).filter(x=>!x.mark&&!x.wake);
   k.end=t.value;after.forEach(x=>{x.end=fromM(toM(x.end)+d)});save();render();
   toast(after.length?"Sonraki "+after.length+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı ✓ Mesai saatleri sabit kaldı.":"Saat güncellendi ✓");
@@ -1249,7 +1253,7 @@ function autoEnd(){
   const ts=sortedRun(todayIdx()),e=ts.find(t=>t.mark==="end");if(!e||Date.now()<endMs(e))return;
   r.autoEnd=true;const was=!!r.done[e.id],now=Date.now();let n=0;
   ts.forEach(t=>{if(t.end<=e.end&&!r.done[t.id]){r.done[t.id]=now;n++;
-    if(t.pinId&&state.home){const pn=state.home.pins.find(x=>x.id===t.pinId);if(pn&&!pDone(pn))pToggle(pn)}}});
+    if(state.home)state.home.pins.forEach(pn=>{if(sameTask(t,pn)&&!pDone(pn))pToggle(pn)})}});
   save();render();
   if(n)toast("Mesai bitti: "+n+" adım kendiliğinden işaretlendi ✓");
   if(!was)playOutro(false);
