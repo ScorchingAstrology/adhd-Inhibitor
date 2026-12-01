@@ -68,13 +68,24 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .card{background:color-mix(in srgb,var(--bg2) 90%,transparent);border:2px solid var(--line);border-radius:20px;padding:clamp(14px,2.4vw,22px)}
 .card h3{font-size:22px;margin-bottom:12px}
 ol.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border-radius:14px;border:2px solid transparent}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px;border-radius:14px;border:2px solid transparent}
 .task.cur{border-color:var(--ink);background:var(--tint)}
 .task.done .nm{text-decoration:line-through;color:var(--soft)}
+.task.later{border:1.5px dashed var(--line)}.task.later .lt{width:auto;min-height:36px;padding:4px 6px;font-size:14px}.ltb{grid-column:2/-1;display:flex;gap:6px;justify-content:flex-end}
+.pp{min-height:36px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg2);color:var(--soft);font:700 13px "Nunito Sans",sans-serif}
+.pp:hover{color:var(--ink);border-color:var(--ink)}
+.task.skipped .nm,.task.skipped .tm{color:var(--soft)}
+.tm .was{display:block;font-size:11px;font-weight:600;color:var(--soft);text-decoration:line-through;text-align:right}
 .addnote,.snote{grid-column:2/-1;justify-self:start;display:inline-flex;align-items:center;background:none;border:0;padding:2px 0 6px;min-height:32px;color:var(--soft);font:600 14px "Nunito Sans",sans-serif;text-align:start;cursor:pointer}
 .addnote:hover{color:var(--ink)}
 .snote{color:var(--ink);font-weight:400;font-style:italic;border-left:3px solid #e07b24;padding-left:10px;margin:2px 0 6px}
 .snote .ic{display:none}
+.sday{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.sday b{display:block}.sday small{color:var(--soft);font-size:13px}
+.auth{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px)}
+.authcard{width:min(400px,100%);background:var(--bg2);border:2px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 20px 60px rgba(20,16,40,.18)}
+.authcard h2{font-size:32px;margin-bottom:6px}.authcard label{display:block;font-weight:700;margin-top:12px}.authcard input{margin-top:6px;width:100%;min-height:46px;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.auerr{color:#c2410c;font-weight:700;min-height:1.4em;margin:10px 0 6px;font-size:14px}
+.linkbtn{background:none;border:0;color:var(--soft);font:600 14px "Nunito Sans",sans-serif;text-decoration:underline;padding:6px 0;cursor:pointer}
 .jitem{padding:8px 0 8px 12px;border-left:3px solid #e07b24;margin:6px 0}.jstep{font-size:13px;color:var(--soft);font-weight:700}
 .task.late .tm{color:var(--soft);text-decoration:line-through dotted}
 .chk{width:44px;height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center}
@@ -89,6 +100,7 @@ ol.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 input[type=text],input[type=time]{font:16px "Nunito Sans",sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 input[type=time]{width:auto;font-weight:700;font-variant-numeric:tabular-nums}
 .ed{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
+.ed.fixed input[type=time]{border-color:var(--ink);background:var(--tint)}
 .mk{min-height:44px;font:600 14px "Nunito Sans",sans-serif;padding:0 8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:108px;font-size:13px;padding:0 4px}
 .mtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;border:1.5px solid var(--ink);font:700 11px "Nunito Sans",sans-serif;vertical-align:2px;text-decoration:none}
 .x .ic{margin:0}.x{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--soft);font-size:20px}
@@ -183,7 +195,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 <div class="wrap">
   <header>
     <div><h1>ADHD Inhibitor</h1><blockquote class="quote">“Şampiyon, bu planlayıcı seni strese sokmak için yapılmadı; sadece sinir sistemini düzenlemek için zamanına bir iskelet giydirdi.”<cite>— Ezgican</cite></blockquote><div class="todayline" id="todayLine"><span id="tDate"></span><button class="city" id="cityBtn" title="Konumu değiştir"></button><span id="tWx"></span></div><div class="muted">Tek seferde tek adım. Güneş senin yerine yükselsin.</div></div>
-    <div class="row"><span class="sync" id="sync">Bu tarayıcıda kayıtlı</span><button class="btn ghost" id="calm" aria-pressed="true">Sakin mod</button><button class="btn ghost" id="snd" aria-pressed="true">Ses açık</button><button class="btn ghost" id="testBtn">Sesi ve titreşimi dene</button></div>
+    <div class="row"><span class="sync" id="sync">Bu tarayıcıda kayıtlı</span><button class="btn ghost" id="calm" aria-pressed="true">Sakin mod</button><button class="btn ghost" id="snd" aria-pressed="true">Ses açık</button><button class="btn ghost" id="testBtn">Sesi ve titreşimi dene</button><button class="btn ghost" id="moveBtn">Verilerimi taşı</button><button class="btn ghost" id="acctBtn" hidden></button></div>
   </header>
   <nav class="pages" aria-label="Sayfalar"><a href="#rutin" class="pg" data-pg="rutin">☀︎ Rutinim</a><a href="#ev-plani" class="pg" data-pg="ev-plani"><i data-ic="house"></i>Ev planım</a></nav>
   <div id="pgRoutine">
@@ -217,6 +229,10 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
         <button class="btn" id="sampleBtn">Örnek rutin ekle</button>
         <button class="btn ghost" id="clearBtn">Günü temizle</button>
       </div>
+      <h3 style="margin-top:22px">Kayıtlı günlerim</h3>
+      <p class="muted" style="margin:-4px 0 8px">Sevdiğin bir günü kaydet, sonra istediğin güne tek dokunuşla uygula.</p>
+      <button class="btn main" id="saveDayBtn">★ Bu günü kaydet</button>
+      <div id="savedDays" style="margin-top:10px"></div>
       <h3 style="margin-top:22px">Not aldığın anlar</h3>
       <div id="journal"></div>
     </aside>
@@ -255,6 +271,18 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 </div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div class="intro" id="intro" hidden aria-live="polite"><canvas id="introCv" aria-hidden="true"></canvas><div class="curtain l"><i></i></div><div class="curtain r"><i></i></div><div class="m" id="introMsg"></div><button class="skip" id="skipIntro">Hemen başla</button></div>
+<div class="auth" id="auth" hidden>
+  <form class="authcard" id="authForm" novalidate>
+    <h2>ADHD Inhibitor</h2>
+    <p class="muted" id="authSub">Planın her cihazda seninle olsun. Giriş yap ya da hesap oluştur.</p>
+    <label>E-posta<input type="email" id="auEmail" autocomplete="email" required></label>
+    <label>Şifre<input type="password" id="auPass" autocomplete="current-password" minlength="6" required></label>
+    <p class="auerr" id="auErr" role="alert"></p>
+    <button class="btn main big" type="submit" id="auLogin">Giriş yap</button>
+    <button class="btn" type="button" id="auSignup" style="width:100%;margin-top:8px">Yeni hesap oluştur</button>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button class="linkbtn" type="button" id="auReset">Şifremi unuttum</button><button class="linkbtn" type="button" id="auSkip">Hesapsız devam et</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
@@ -634,6 +662,75 @@ function twirlMap(){
       const k=(j*N+i)*4;im.data[k]=Math.max(0,Math.min(255,Math.round((.5+dx/S)*255)));im.data[k+1]=Math.max(0,Math.min(255,Math.round((.5+dy/S)*255)));im.data[k+2]=128;im.data[k+3]=255}
     x.putImageData(im,0,0);const u=c.toDataURL(),f=document.getElementById("twMap");f.setAttribute("href",u);f.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",u)}catch(e){}
 }
+function packState(){const s=JSON.parse(JSON.stringify(state));delete s.at;delete s.wakeSaved;return "ADHDINH1:"+btoa(unescape(encodeURIComponent(JSON.stringify(s))))}
+function unpackState(code){code=code.trim().replace(/\s+/g,"");if(!code.startsWith("ADHDINH1:"))throw 0;const s=JSON.parse(decodeURIComponent(escape(atob(code.slice(9)))));if(!s||!Array.isArray(s.days)||s.days.length!==7)throw 0;return s}
+function moveDialog(){
+  df.innerHTML=`<h3 style="font-size:22px">Verilerimi taşı</h3>
+  <p class="muted" style="margin:6px 0 12px">Rutinin, ev planın ve notların başka bir cihaza ya da tarayıcıya böyle taşınır.</p>
+  <div style="font-weight:700">1. Bu cihazdaki kod</div>
+  <p class="muted" style="margin:2px 0 6px">Kopyala ve kendine gönder (ör. WhatsApp’ta kendine, notlar uygulaması).</p>
+  <textarea id="mvOut" readonly rows="3" style="width:100%;font:12px monospace;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)">${esc(packState())}</textarea>
+  <button type="button" class="btn main" id="mvCopy" style="margin-top:6px">Kodu kopyala</button>
+  <div style="font-weight:700;margin-top:18px">2. Başka cihazdan gelen kodu yükle</div>
+  <p class="muted" style="margin:2px 0 6px">Diğer cihazdan kopyaladığın kodu buraya yapıştır. Bu cihazdaki mevcut veriler onunla değişir.</p>
+  <textarea id="mvIn" rows="3" placeholder="ADHDINH1:…" style="width:100%;font:12px monospace;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" value="no">Kapat</button><button class="btn main" value="ok">Kodu yükle</button></div>`;
+  dlg.onclose=()=>{if(dlg.returnValue!=="ok")return;const v=$("mvIn").value;if(!v.trim())return;
+    let s;try{s=unpackState(v)}catch(e){toast("Bu kod okunamadı. Tamamını kopyaladığından emin ol.");return}
+    state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);state.wakeSaved=true;state.wake524=true;
+    save();$("wakeIn").value=state.wake.time;$("wakeSh").value=state.wake.shower||"05:14";setCalmBtn();
+    $("snd").innerHTML=state.sound?ic("bell")+"Ses açık":ic("belloff")+"Ses kapalı";render();renderJournal();loadWx();if(!$("pgHome").hidden){showPhase();renderPlan()}
+    toast("Verilerin yüklendi ✓")};
+  dlg.returnValue="";dlg.showModal();
+}
+const SAV=()=>state.saved||(state.saved=[]);
+function dayDateLabel(d,year){const n=new Date();n.setDate(n.getDate()+(d-todayIdx()));return n.getDate()+" "+AYLAR[n.getMonth()]+(year?" "+n.getFullYear():"")+" "+DAYS[d]}
+function renderSaved(){
+  const el=$("savedDays");if(!el)return;const S=SAV();
+  $("saveDayBtn").textContent="★ Bu günü kaydet · "+dayDateLabel(sel,false);
+  if(!S.length){el.innerHTML=`<p class="muted">Henüz kayıtlı gün yok.</p>`;return}
+  el.innerHTML=S.slice().sort((a,b)=>b.at-a.at).map(s=>`<div class="sday"><div><b>${esc(s.name)}</b><small>${esc(s.label)} · ${s.steps.length} adım</small></div><button class="btn" data-sapply="${s.id}">Uygula…</button><button class="x" data-sdel="${s.id}" aria-label="${esc(s.name)} sil" title="Sil">×</button></div>`).join("");
+}
+function saveDayDialog(d){
+  const ts=sorted(d).filter(t=>!t.wake);if(!ts.length){toast("Bu gün boş, kaydedilecek adım yok.");return}
+  const label=dayDateLabel(d,true);
+  df.innerHTML=`<h3 style="font-size:22px">★ Bu günü kaydet</h3><p style="margin:4px 0 0;font-weight:700">${esc(label)}</p><p class="muted" style="margin:6px 0 10px">${esc(DAYS[d])} planındaki ${ts.length} adım kaydedilecek.</p>
+  <label style="font-weight:700">Bu güne bir isim ver<input type="text" id="sdName" value="${esc(label)}" style="margin-top:6px"></label>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" value="no">Vazgeç</button><button class="btn main" value="ok">Kaydet</button></div>`;
+  dlg.onclose=()=>{if(dlg.returnValue!=="ok")return;const nm=$("sdName").value.trim()||label;
+    SAV().push({id:uid(),name:nm,label,day:d,at:Date.now(),steps:ts.map(t=>({name:t.name,end:t.end,...(t.mark?{mark:t.mark}:{}),...(t.pinId?{pinId:t.pinId}:{})}))});
+    save();renderSaved();toast("“"+nm+"” kaydedildi ★")};
+  dlg.returnValue="";dlg.showModal();setTimeout(()=>{const i=$("sdName");i.focus();i.select()},50);
+}
+function applySavedDialog(s){
+  const next=(todayIdx()+1)%7;
+  df.innerHTML=`<h3 style="font-size:22px">“${esc(s.name)}” uygula</h3><p class="muted" style="margin:6px 0 10px">${s.steps.length} adım seçtiğin günlere kopyalanacak. O günlerdeki mevcut adımların yerini alır (uyanış adımın kalır).</p>
+  <div class="days">${DAYS.map((d,i)=>`<label><input type="checkbox" name="sad" value="${i}" ${i===next?"checked":""}> ${d}${i===todayIdx()?" (bugün)":i===next?" (yarın)":""}</label>`).join("")}</div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" value="no">Vazgeç</button><button class="btn main" value="ok">Uygula</button></div>`;
+  dlg.onclose=()=>{if(dlg.returnValue!=="ok")return;const ds=[...df.querySelectorAll("input[name=sad]:checked")].map(x=>+x.value);if(!ds.length)return;
+    ds.forEach(d=>{const keep=state.days[d].filter(t=>t.wake);state.days[d]=[...keep,...s.steps.map(t=>({...t,id:uid()}))]});
+    save();render();renderSaved();toast("“"+s.name+"” "+ds.map(d=>SH[d]).join(", ")+" gününe uygulandı ✓")};
+  dlg.returnValue="";dlg.showModal();
+}
+function ppDialog(id){
+  const r=run();if(!r)return;const t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!t)return;
+  const now=new Date(),base=Math.max(now.getHours()*60+now.getMinutes(),toM(t.end)),r5=m=>Math.ceil(m/5)*5;
+  const opts=[[15,"15 dk sonra"],[30,"30 dk sonra"],[60,"1 saat sonra"],[120,"2 saat sonra"]].filter(([d])=>r5(base+d)<24*60);
+  df.innerHTML=`<h3 style="font-size:22px">Ertele</h3><p class="muted" style="margin:6px 0 12px">${esc(t.name)} · şu an ${t.end}. Sadece bugünü etkiler, haftalık planın değişmez.</p>
+  <div class="row">${opts.map(([d,l])=>`<button type="button" class="btn" data-ppm="${fromM(r5(base+d))}">${l} <span class="muted" style="margin-left:6px">${fromM(r5(base+d))}</span></button>`).join("")}</div>
+  <div class="row" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center;font-weight:700">Saat seç <input type="time" id="ppTime" value="${fromM(r5(base+30))}" style="width:auto"></label><button type="button" class="btn" id="ppSet">Bu saate ertele</button></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="btn main" id="ppTom">Yarına ertele</button>${t._ov?`<button type="button" class="btn ghost" id="ppUndo">Eski saatine (${t._ov}) dön</button>`:""}</div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" value="no">Vazgeç</button></div>`;
+  const setOv=tm=>{r.ov=r.ov||{};const orig=(sorted(todayIdx()).find(x=>x.id===id)||{}).end;if(tm===orig)delete r.ov[id];else r.ov[id]=tm;lastCur=null;save();dlg.close("no");render();toast("“"+t.name+"” "+tm+"’e ertelendi")};
+  df.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.ppm)setOv(b.dataset.ppm);
+    if(b.id==="ppSet"){const v=$("ppTime").value;if(v)setOv(v)}
+    if(b.id==="ppUndo"){delete r.ov[id];save();dlg.close("no");render();toast("Eski saatine döndü")}
+    if(b.id==="ppTom"){const tk=dkFor((todayIdx()+1)%7),E=EXT();(E[tk]=E[tk]||[]).push({id:uid(),name:t.name,end:t._ov||t.end,once:true,...(t.pinId?{pinId:t.pinId}:{})});
+      r.skip=r.skip||{};r.skip[id]=true;lastCur=null;save();dlg.close("no");render();toast("“"+t.name+"” yarının planına eklendi")}};
+  dlg.onclose=()=>{df.onclick=null};dlg.returnValue="";dlg.showModal();
+}
+function pruneExtra(){const E=EXT(),k=dateKey();for(const d in E){if(d<k)delete E[d]}}
 const MOTTOS=["Yaşamak güzel","Sen daha güzelsin","En güzeli de bu güne başlamak"];
 let endIntro=null;
 const SEASON_TR={kis:"Kış",bahar:"İlkbahar",yaz:"Yaz",guz:"Sonbahar"};
@@ -742,12 +839,19 @@ let state={days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24
 try{const s=JSON.parse(localStorage.getItem("gunum")||"null");if(s&&Array.isArray(s.days))state=Object.assign(state,s)}catch(e){}
 let sel=todayIdx(),lastCur=null,audio=null,dbRef=null,saving=false,pending=false,tmr=null;
 
-const sorted=i=>state.days[i].slice().sort((a,b)=>a.end.localeCompare(b.end));
+const EXT=()=>state.extra||(state.extra={});
+const dkFor=i=>{const n=new Date();n.setDate(n.getDate()+((i-todayIdx()+7)%7));return dateKey(n)};
+const sorted=i=>[...state.days[i],...(EXT()[dkFor(i)]||[])].sort((a,b)=>a.end.localeCompare(b.end));
+function sortedRun(i,withSkipped){const r=i===todayIdx()?run():null;let ts=sorted(i);if(!r)return ts;const ov=r.ov||{},sk=r.skip||{};
+  const lt=r.later||{};
+  ts=ts.map(t=>ov[t.id]?{...t,end:ov[t.id],_ov:t.end}:t).map(t=>lt[t.id]?{...t,_later:true}:t).filter(t=>withSkipped||(!sk[t.id]&&!lt[t.id]));
+  return ts.sort((a,b)=>(a._later?1:0)-(b._later?1:0)||a.end.localeCompare(b.end))}
 const run=()=>state.runs[dateKey()]||null;
 
 function save(){
   state.at=Date.now();
   try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}
+  if(fb.doc){clearTimeout(fb.t);fb.t=setTimeout(fbPush,700)}
   if(!dbRef)return;
   clearTimeout(tmr);tmr=setTimeout(flush,800);
 }
@@ -775,12 +879,12 @@ function chime(){
 }
 
 function renderTabs(){
-  $("tabs").innerHTML=DAYS.map((d,i)=>`<button class="tab${i===sel?" on":""}${i===todayIdx()?" today":""}" data-d="${i}" aria-pressed="${i===sel}">${SH[i]}<small>${state.days[i].length} adım</small></button>`).join("");
+  $("tabs").innerHTML=DAYS.map((d,i)=>`<button class="tab${i===sel?" on":""}${i===todayIdx()?" today":""}" data-d="${i}" aria-pressed="${i===sel}">${SH[i]}<small>${sorted(i).length} adım</small></button>`).join("");
 }
 
 function status(){
   const r=run();if(!r||sel!==todayIdx())return null;
-  const ts=sorted(sel),now=Date.now();let cur=null,prevEnd=r.startedAt,late=[];
+  const ts=sortedRun(sel),now=Date.now();let cur=null,prevEnd=r.startedAt,late=[];
   for(let i=0;i<ts.length;i++){const t=ts[i],e=endMs(t);
     if(r.done[t.id]){prevEnd=Math.max(prevEnd,e);continue}
     if(e>now){cur={t,from:Math.max(r.startedAt,i?Math.min(endMs(ts[i-1]),e):r.startedAt),to:e,idx:i};break}
@@ -799,7 +903,7 @@ function showerNote(t,ts,r){
 }
 
 function renderNow(){
-  const el=$("now"),st=status(),ts=sorted(sel),r=run();
+  const el=$("now"),st=status(),ts=sortedRun(sel),r=run();
   if(sel!==todayIdx()){
     el.innerHTML=`<div class="lbl">${DAYS[sel]} planı</div><h2>${ts.length?ts.length+" adım seni bekliyor":"Henüz boş, istediğin gibi doldur"}</h2><p class="muted">Günü başlatmak için bugünün sekmesine geç. Bu günü şimdi düzenleyebilirsin.</p><button class="btn" data-goto="${todayIdx()}">Bugüne dön</button>`;
     document.title="ADHD Inhibitor";return;
@@ -811,7 +915,7 @@ function renderNow(){
   const {cur,late,next}=st;
   if(!cur){
     const allDone=ts.every(t=>r.done[t.id]);
-    el.innerHTML=`<div class="lbl">Bugün</div><h2>${allDone?"Bugünü tamamladın. Harikasın!":"Planın sonuna geldik."}</h2>${late.length?`<p class="muted">${late.length} adım bugün yetişmedi, hiç sorun değil. İstersen listeden yine işaretleyebilirsin; yarın yeni bir gün.</p>`:""}<div class="row"><button class="btn" id="resetBtn">Günü yeniden başlat</button></div>`;
+    el.innerHTML=`<div class="lbl">Bugün</div><h2>${allDone?"Bugünü tamamladın. Harikasın!":"Planın sonuna geldik."}</h2>${late.length?`<p class="muted">${late.length} adım bugün yetişmedi, hiç sorun değil. İstersen listeden yine işaretleyebilirsin; yarın yeni bir gün.</p>`:""}<div class="row"><button class="btn main" id="saveDayBtn2">★ Bu günü kaydet</button><button class="btn" id="resetBtn">Günü yeniden başlat</button></div>`;
     document.title="ADHD Inhibitor · bugün tamam";lastCur=null;return;
   }
   const now=Date.now(),left=Math.max(0,cur.to-now),p=Math.min(100,Math.max(0,(now-cur.from)/(cur.to-cur.from)*100));
@@ -822,7 +926,7 @@ function renderNow(){
   ${big}
   <div class="bar" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>
   ${showerNote(cur.t,ts,r)}
-  <div class="row"><button class="btn main" data-done="${cur.t.id}" style="flex:1">✓ Bitti</button><button class="btn ghost" id="stopBtn">Durdur</button></div>
+  <div class="row"><button class="btn main" data-done="${cur.t.id}" style="flex:1">✓ Bitti</button><button class="btn" data-pp="${cur.t.id}">Ertele</button><button class="btn ghost" id="stopBtn">Durdur</button></div>
   <div class="next" id="awake" style="font-size:14px"></div>
   <div class="next">${next?`Sırada: <b>${esc(next.name)}</b> · ${next.end}`:"Bugünün son adımı, az kaldı."}${late.length?` · <span style="color:var(--soft)">${late.length} adım sonra yapılabilir</span>`:""}</div>`;
   document.title=(calm?"":cnt+" · ")+cur.t.name;
@@ -854,13 +958,16 @@ function renderJournal(){
 }
 let listEdit=false;
 function renderList(){
-  const ts=sorted(sel),rr=sel===todayIdx()?run():null,r=listEdit?null:rr,st=status(),now=Date.now();
+  const rr=sel===todayIdx()?run():null,r=listEdit?null:rr,ts=r?sortedRun(sel,true):sorted(sel),st=status(),now=Date.now();
   $("listTitle").textContent=DAYS[sel]+(rr?" · bugün":"");const leb=$("listEditBtn");leb.hidden=!rr;leb.innerHTML=listEdit?ic("cursor")+"Bitti":ic("edit")+"Düzenle";
   if(!ts.length){$("list").innerHTML=`<li class="empty">Bu gün boş. Saatini ve ilk adımını yazıp ekle.</li>`;return}
   $("list").innerHTML=ts.map(t=>{
-    if(r){const d=!!r.done[t.id],cur=st&&st.cur&&st.cur.t.id===t.id,late=!d&&endMs(t)<=now;
-      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}${t.mark?`<span class="mtag">${t.mark==="start"?"Mesai başı":"Mesai sonu"}</span>`:""}</span><span class="tm">${t.end}</span>${d?noteRow(t):""}</li>`}
-    return `<li class="ed"><input type="time" value="${t.end}" data-t="${t.id}" aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"><select class="mk" data-mk="${t.id}" aria-label="Mesai işareti"><option value=""${!t.mark?" selected":""}>—</option><option value="start"${t.mark==="start"?" selected":""}>Mesai başı</option><option value="end"${t.mark==="end"?" selected":""}>Mesai sonu</option></select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="x" data-del="${t.id}" aria-label="Sil" title="Sil">×</button></li>`;
+    if(r){const sk=r.skip&&r.skip[t.id];
+      if(t._later){const d=!!r.done[t.id];return `<li class="task later${d?" done":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}<span class="mtag">Ertelendi</span></span><input type="time" class="lt" data-lt="${t.id}" aria-label="Yeni saat" title="Saatini yaz"><span class="ltb"><button class="pp" data-ltom="${t.id}">Yarına</button><button class="pp" data-lundo="${t.id}">Geri al</button></span></li>`}
+      if(sk)return `<li class="task skipped"><span class="chk"><span class="bx" style="opacity:.4"></span></span><span class="nm">${esc(t.name)}<span class="mtag">Yarına ertelendi</span></span><span class="tm">${t.end}</span><button class="pp" data-unskip="${t.id}" title="Ertelemeyi geri al">Geri al</button></li>`;
+      const d=!!r.done[t.id],cur=st&&st.cur&&st.cur.t.id===t.id,late=!d&&endMs(t)<=now;
+      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}${t.mark?`<span class="mtag">${t.mark==="start"?"Mesai başı":"Mesai sonu"}</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span>${d?`<span></span>`:`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}${d?noteRow(t):""}</li>`}
+    return `<li class="ed${t.mark?" fixed":""}"><input type="time" value="${t.end}" data-t="${t.id}"${t.mark?' title="Sabit saat: diğer adımlar kaysa da bu kaymaz"':""} aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"${t.once?' title="Ertelenen tek seferlik adım"':""}><select class="mk" data-mk="${t.id}" aria-label="Mesai işareti"><option value=""${!t.mark?" selected":""}>—</option><option value="start"${t.mark==="start"?" selected":""}>Mesai başı</option><option value="end"${t.mark==="end"?" selected":""}>Mesai sonu</option></select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="x" data-del="${t.id}" aria-label="Sil" title="Sil">×</button></li>`;
   }).join("");
 }
 
@@ -916,7 +1023,7 @@ function paintBg(){
 }
 function drawSky(){
   const s=$("sky"),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
-  const ts=sorted(sel),r=sel===todayIdx()?run():null,now=Date.now();
+  const ts=sortedRun(sel),r=sel===todayIdx()?run():null,now=Date.now();
   const cx=W/2,cy=H-48,R=Math.min(W/2-34,H-80);
   let a0,a1,p=0;
   if(ts.length){
@@ -941,7 +1048,7 @@ function drawSky(){
 }
 
 function renderChips(){$("chips").innerHTML=CHIPS.map(c=>`<button type="button" class="chip" data-chip="${esc(c)}">+ ${esc(c)}</button>`).join("")}
-function render(){renderTabs();renderNow();renderList();drawSky()}
+function render(){renderTabs();renderNow();renderList();drawSky();renderSaved()}
 
 function addTask(name,end){name=name.trim();if(!name||!end)return;state.days[sel].push({id:uid(),name,end});save();render()}
 
@@ -957,8 +1064,14 @@ document.addEventListener("click",e=>{
     df.innerHTML=`<h3 style="font-size:22px">Emin misin reis?</h3><p style="margin:10px 0 4px">“${esc(k.name)}” · ${k.end}</p><p class="muted" style="margin:0 0 14px">Şu günlere de eklenecek: <b>${tgt.map(d=>DAYS[d]).join(", ")}</b></p><div class="row" style="justify-content:flex-end"><button class="btn" value="no">Vazgeç</button><button class="btn main" value="ok">Evet, ekle</button></div>`;
     dlg.onclose=()=>{if(dlg.returnValue!=="ok")return;tgt.forEach(d=>state.days[d].push({id:uid(),name:k.name,end:k.end,...(k.mark?{mark:k.mark}:{})}));save();render();toast("“"+k.name+"” "+tgt.length+" güne daha eklendi ✓")};
     dlg.returnValue="";dlg.showModal();return}
-  if(b.dataset.del){state.days[sel]=state.days[sel].filter(t=>t.id!==b.dataset.del);save();render();return}
-  if(b.dataset.note){const t=state.days[todayIdx()].find(x=>x.id===b.dataset.note);if(t)noteDialog(t);return}
+  if(b.dataset.del){const dk=dkFor(sel);if(EXT()[dk])EXT()[dk]=EXT()[dk].filter(t=>t.id!==b.dataset.del);state.days[sel]=state.days[sel].filter(t=>t.id!==b.dataset.del);save();render();return}
+  if(b.dataset.note){const t=sorted(todayIdx()).find(x=>x.id===b.dataset.note);if(t)noteDialog(t);return}
+  if(b.dataset.pp){const r=run();if(!r)return;const id=b.dataset.pp;r.later=r.later||{};r.later[id]=true;if(r.ov)delete r.ov[id];lastCur=null;save();render();toast("Günün sonuna ertelendi. Saatini istediğinde yaz.");return}
+  if(b.dataset.lundo){const r=run();if(r&&r.later){delete r.later[b.dataset.lundo];if(r.ov)delete r.ov[b.dataset.lundo];lastCur=null;save();render();toast("Eski saatine döndü")}return}
+  if(b.dataset.ltom){const r=run();if(!r)return;const id=b.dataset.ltom,t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!t)return;
+    const tk=dkFor((todayIdx()+1)%7),E=EXT();(E[tk]=E[tk]||[]).push({id:uid(),name:t.name,end:t._ov||t.end,once:true,...(t.pinId?{pinId:t.pinId}:{})});
+    if(r.later)delete r.later[id];r.skip=r.skip||{};r.skip[id]=true;lastCur=null;save();render();toast("“"+t.name+"” yarının planına eklendi");return}
+  if(b.dataset.unskip){const r=run();if(r&&r.skip){const id=b.dataset.unskip;delete r.skip[id];const tk=dkFor((todayIdx()+1)%7),t=sortedRun(todayIdx(),true).find(x=>x.id===id),E=EXT();if(t&&E[tk]){const i=E[tk].findIndex(x=>x.once&&x.name===t.name);if(i>=0)E[tk].splice(i,1)}save();render();toast("Ertelemeyi geri aldın")}return}
   if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=state.days[todayIdx()].find(x=>x.id===id),pn=st&&st.pinId&&state.home&&state.home.pins.find(x=>x.id===st.pinId);if(pn&&pDone(pn)===!!r.done[id])pToggle(pn)}if(r.done[id])delete r.done[id];else{r.done[id]=Date.now();{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)])}lastCur=null;save();render();return}
   if(b.id==="startBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}keepAwake();playIntro(()=>{state.runs[dateKey()]={startedAt:Date.now(),done:{}};prune();lastCur=null;save();render()});return}
   if(b.id==="cityBtn"){cityDialog();return}
@@ -966,6 +1079,8 @@ document.addEventListener("click",e=>{
   if(b.dataset.pv){playIntro(null,b.dataset.pv,true);return}
   if(b.id==="skipIntro"){endIntro&&endIntro();return}
   if(b.id==="stopBtn"||b.id==="resetBtn"){askConfirm(b.id==="stopBtn"?"Bugünün sayacı durdurulsun mu? İşaretlediklerin sıfırlanır.":"Gün baştan başlatılsın mı?",()=>{delete state.runs[dateKey()];lastCur=null;save();render()});return}
+  if(b.id==="moveBtn"){moveDialog();return}
+  if(b.id==="mvCopy"){const t=$("mvOut");t.select();navigator.clipboard.writeText(t.value).then(()=>toast("Kod kopyalandı ✓ Şimdi diğer cihazda yapıştır."),()=>toast("Kopyalanamadı, kutudaki kodu elle seç ve kopyala."));return}
   if(b.id==="testBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}const s=state.sound;state.sound=true;alertStep();state.sound=s;toast(navigator.vibrate?"Zil ve titreşim gönderildi. Hissetmediysen telefonun sessizde olabilir.":"Zil çaldı. Bu telefonun tarayıcısı titreşime izin vermiyor (iPhone'da böyle).");return}
   if(b.id==="copyPlan"){const txt=DAYS.map((d,i)=>{const ts=sorted(i);return d+"\n"+(ts.length?ts.map(t=>t.end+"  "+t.name).join("\n"):"(boş)")}).join("\n\n");navigator.clipboard.writeText(txt).then(()=>toast("Haftalık plan kopyalandı ✓ Claude'a yapıştırabilirsin."),()=>{df.innerHTML=`<h3 style="font-size:22px">Planın</h3><p class="muted">Otomatik kopyalanamadı; aşağıdakini seçip kopyala.</p><textarea style="width:100%;height:40vh;font:15px monospace">${esc(txt)}</textarea><div class="row" style="justify-content:flex-end"><button class="btn main" value="ok">Tamam</button></div>`;dlg.onclose=null;dlg.showModal()});return}
   if(b.id==="calm"){state.calm=state.calm===false;setCalmBtn();save();render();return}
@@ -974,6 +1089,9 @@ document.addEventListener("click",e=>{
   if(b.id==="clearBtn"){if(!state.days[sel].length)return;askConfirm(DAYS[sel]+" günündeki tüm adımlar silinsin mi?",()=>{state.days[sel]=[];save();render()});return}
   if(b.id==="copyBtn"){copyDialog();return}
   if(b.id==="listEditBtn"){listEdit=!listEdit;renderList();if(listEdit)toast("Adımları düzenleyebilir ya da × ile silebilirsin");return}
+  if(b.id==="saveDayBtn"||b.id==="saveDayBtn2"){saveDayDialog(b.id==="saveDayBtn2"?todayIdx():sel);return}
+  if(b.dataset.sapply){const s=SAV().find(x=>x.id===b.dataset.sapply);if(s)applySavedDialog(s);return}
+  if(b.dataset.sdel){const s=SAV().find(x=>x.id===b.dataset.sdel);if(s)askConfirm("“"+s.name+"” kayıtlı günlerden silinsin mi?",()=>{state.saved=SAV().filter(x=>x!==s);save();renderSaved()});return}
   if(b.id==="weekBtn"){weekDialog();return}
   if(b.id==="shiftBtn"){shiftDialog();return}
   if(b.dataset.sm){const i=$("shN");i.value=Math.max(0,Math.min(600,(parseInt(i.value,10)||0)+ +b.dataset.sm));shiftPreview();return}
@@ -988,19 +1106,24 @@ document.addEventListener("change",e=>{
     if(k&&t.value&&t.value!==k.end){const d=toM(t.value)-toM(k.end),after=ts.slice(i+1);
       k.end=t.value;after.forEach(x=>{x.end=fromM(toM(x.end)+d)});save();render();
       if(after.length)toast("Sonraki "+after.length+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı ✓")}}
-  if(t.dataset.mk!==undefined&&t.dataset.mk){const k=state.days[sel].find(x=>x.id===t.dataset.mk);if(k){if(t.value){state.days[sel].forEach(x=>{if(x.mark===t.value)delete x.mark})}if(t.value)k.mark=t.value;else delete k.mark;save();renderList();toast(t.value==="start"?"Mesai başlangıcı işaretlendi":t.value==="end"?"Mesai bitişi işaretlendi. Bunu tamamladığında kutlama var!":"İşaret kaldırıldı")}return}
-  if(t.dataset.n){const k=state.days[sel].find(x=>x.id===t.dataset.n);if(k&&t.value.trim()){k.name=t.value.trim();save();renderNow()}}
+  if(t.dataset.mk!==undefined&&t.dataset.mk){const k=sorted(sel).find(x=>x.id===t.dataset.mk);if(k){if(t.value){state.days[sel].forEach(x=>{if(x.mark===t.value)delete x.mark})}if(t.value)k.mark=t.value;else delete k.mark;save();renderList();toast(t.value==="start"?"Mesai başlangıcı işaretlendi":t.value==="end"?"Mesai bitişi işaretlendi. Bunu tamamladığında kutlama var!":"İşaret kaldırıldı")}return}
+  if(t.dataset.lt)return;
+  if(t.dataset.n){const k=sorted(sel).find(x=>x.id===t.dataset.n);if(k&&t.value.trim()){k.name=t.value.trim();save();renderNow()}}
 });
 function commitTime(t){
   const ts=sorted(sel),i=ts.findIndex(x=>x.id===t.dataset.t),k=ts[i];
   if(!k)return;
   if(!/^\d{2}:\d{2}$/.test(t.value)){t.value=k.end;return}
   if(t.value===k.end)return;
-  const d=toM(t.value)-toM(k.end),after=ts.slice(i+1);
+  const d=toM(t.value)-toM(k.end);
+  if(k.mark){k.end=t.value;save();render();toast((k.mark==="start"?"Mesai başlangıcı":"Mesai bitişi")+" "+t.value+" olarak ayarlandı. Sabit saat, diğer adımlar kaymadı.");return}
+  const after=ts.slice(i+1).filter(x=>!x.mark&&!x.wake);
   k.end=t.value;after.forEach(x=>{x.end=fromM(toM(x.end)+d)});save();render();
-  toast(after.length?"Sonraki "+after.length+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı ✓":"Saat güncellendi ✓");
+  toast(after.length?"Sonraki "+after.length+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı ✓ Mesai saatleri sabit kaldı.":"Saat güncellendi ✓");
 }
 document.addEventListener("focusout",e=>{const t=e.target;if(t.dataset&&t.dataset.t)commitTime(t)});
+document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.lt)return;const r=run();if(r&&/^\d{2}:\d{2}$/.test(t.value)){const id=t.dataset.lt;r.ov=r.ov||{};r.ov[id]=t.value;if(r.later)delete r.later[id];lastCur=null;save();render();toast("Saati "+t.value+" olarak ayarlandı")}});
+document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Enter"&&t.dataset&&t.dataset.lt){e.preventDefault();t.blur()}});
 document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Enter"&&t.dataset&&t.dataset.t){e.preventDefault();t.blur()}});
 $("addForm").addEventListener("submit",e=>{e.preventDefault();addTask($("addName").value,$("addTime").value);$("addName").value="";$("addName").focus()});
 
@@ -1071,12 +1194,59 @@ const noWake=()=>!state.days.some(d=>d.some(t=>t.wake));
 if(noWake())applyWake();
 paintBg();{let pt=0;addEventListener("resize",()=>{clearTimeout(pt);pt=setTimeout(paintBg,250)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBg);new MutationObserver(paintBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}
 document.querySelectorAll("i[data-ic]").forEach(i=>{i.outerHTML=ic(i.dataset.ic)});renderJournal();
-renderChips();render();renderDate();setTimeout(autoEnd,1500);homeBind();addEventListener("hashchange",showPage);showPage();loadWx();setInterval(()=>{renderDate();loadWx()},30*6e4);
+/* ---------- Firebase eşitleme (GitHub sürümü) ---------- */
+const FBCFG={apiKey:"AIzaSyCCpqef3wBkqxhCr259s5KqqOqfKLiQTHg",authDomain:"adhd-inhibitor.firebaseapp.com",projectId:"adhd-inhibitor",storageBucket:"adhd-inhibitor.firebasestorage.app",messagingSenderId:"141259025978",appId:"1:141259025978:web:75a099aa07264423608f03"};
+var fb={on:!window.claude&&!/claude\.ai|claudeusercontent/.test(location.hostname)&&location.protocol.startsWith("http"),auth:null,db:null,doc:null,user:null,t:null,pending:null,unsub:null};
+function refreshAll(){try{$("wakeIn").value=state.wake.time;$("wakeSh").value=state.wake.shower||"05:14";setCalmBtn();$("snd").innerHTML=state.sound?ic("bell")+"Ses açık":ic("belloff")+"Ses kapalı";render();renderJournal();if(!$("pgHome").hidden){showPhase();renderPlan()}}catch(e){}}
+function busyUI(){const a=document.activeElement;return dlg.open||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
+function applyRemote(s){state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}refreshAll()}
+async function fbPush(){if(!fb.doc)return;try{await fb.doc.set({json:JSON.stringify(state),at:state.at,email:fb.user.email||""});$("sync").textContent="Eşitlendi ✓"}catch(e){$("sync").textContent="Eşitlenemedi, internet bağlantını kontrol et"}}
+function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function authMsg(c){return({"auth/invalid-email":"E-posta adresi geçersiz görünüyor.","auth/invalid-credential":"E-posta ya da şifre hatalı.","auth/wrong-password":"Şifre hatalı.","auth/user-not-found":"Bu e-postayla bir hesap yok. “Yeni hesap oluştur”a bas.","auth/email-already-in-use":"Bu e-postayla zaten bir hesap var. “Giriş yap”ı dene.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/missing-password":"Şifreni yaz.","auth/too-many-requests":"Çok fazla deneme oldu, biraz sonra tekrar dene.","auth/network-request-failed":"İnternet bağlantısı yok gibi görünüyor."})[c]||"Bir şeyler ters gitti, tekrar dene."}
+function showAuth(show){$("auth").hidden=!show;if(show)setTimeout(()=>$("auEmail").focus(),50)}
+async function fbStart(){
+  if(!fb.on)return;
+  try{const V="10.12.2",B="https://www.gstatic.com/firebasejs/"+V+"/";await loadJs(B+"firebase-app-compat.js");await loadJs(B+"firebase-auth-compat.js");await loadJs(B+"firebase-firestore-compat.js")}catch(e){$("sync").textContent="Çevrimdışı: bu cihazda kayıtlı";return}
+  const app=firebase.initializeApp(FBCFG);fb.auth=firebase.auth();fb.auth.languageCode="tr";fb.db=firebase.firestore();
+  try{fb.db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+  fb.auth.onAuthStateChanged(async u=>{
+    if(fb.unsub){fb.unsub();fb.unsub=null}fb.doc=null;fb.user=u;
+    const ab=$("acctBtn");
+    if(!u){ab.hidden=true;let skip=false;try{skip=localStorage.getItem("gunumSkipAuth")==="1"}catch(e){}if(!skip)showAuth(true);$("sync").textContent="Bu cihazda kayıtlı";return}
+    showAuth(false);ab.hidden=false;ab.textContent=(u.email||"Hesabım").split("@")[0]+" · Çıkış";
+    fb.doc=fb.db.collection("users").doc(u.uid);$("sync").textContent="Eşitleniyor…";
+    try{const sn=await fb.doc.get();
+      if(sn.exists){const d=sn.data();if(d&&d.json){applyRemote(JSON.parse(d.json));toast("Planın hesabından yüklendi ✓")}else await fbPush()}
+      else{await fbPush();toast("Planın hesabına yüklendi ✓")}
+    }catch(e){$("sync").textContent="Eşitlenemedi, tekrar denenecek"}
+    fb.unsub=fb.doc.onSnapshot(sn=>{if(!sn.exists||sn.metadata.hasPendingWrites)return;const d=sn.data();if(!d||!d.json||(d.at||0)<=(state.at||0))return;
+      const go=()=>{if((d.at||0)>(state.at||0)){applyRemote(JSON.parse(d.json));$("sync").textContent="Eşitlendi ✓"}};
+      if(busyUI()){fb.pending=go}else go()},()=>{});
+    $("sync").textContent="Eşitlendi ✓";
+  });
+  document.addEventListener("focusout",()=>{if(fb.pending){const g=fb.pending;fb.pending=null;setTimeout(()=>{if(!busyUI())g();else fb.pending=g},300)}});
+  dlg.addEventListener("close",()=>{if(fb.pending){const g=fb.pending;fb.pending=null;setTimeout(g,200)}});
+  $("authForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("auEmail").value.trim(),pw=$("auPass").value;$("auErr").textContent="";$("auLogin").disabled=true;
+    try{await fb.auth.signInWithEmailAndPassword(em,pw)}catch(er){$("auErr").textContent=authMsg(er.code)}$("auLogin").disabled=false});
+  $("auSignup").addEventListener("click",async()=>{const em=$("auEmail").value.trim(),pw=$("auPass").value;$("auErr").textContent="";
+    try{await fb.auth.createUserWithEmailAndPassword(em,pw);toast("Hesabın oluşturuldu, hoş geldin ✓")}catch(er){$("auErr").textContent=authMsg(er.code)}});
+  $("auReset").addEventListener("click",async()=>{const em=$("auEmail").value.trim();if(!em){$("auErr").textContent="Önce e-posta adresini yaz.";return}
+    try{await fb.auth.sendPasswordResetEmail(em);$("auErr").textContent="";toast("Şifre sıfırlama linki e-postana gönderildi")}catch(er){$("auErr").textContent=authMsg(er.code)}});
+  $("auSkip").addEventListener("click",()=>{try{localStorage.setItem("gunumSkipAuth","1")}catch(e){}showAuth(false);toast("Hesapsız devam ediyorsun. Üstteki “Giriş yap”tan istediğin zaman bağlanabilirsin.");const ab=$("acctBtn");ab.hidden=false;ab.textContent="Giriş yap"});
+  $("acctBtn").addEventListener("click",()=>{if(fb.user){askConfirm("Hesabından çıkış yapılsın mı? Planın bu cihazda kalır.",()=>{fb.auth.signOut()})}else{try{localStorage.removeItem("gunumSkipAuth")}catch(e){}showAuth(true)}});
+}
+fbStart();
+{const SEED="ADHDINH1:eyJkYXlzIjpbW3siaWQiOiIxdzkyODYwMiIsIm5hbWUiOiJHw7xuYXlkxLFuLiBVeWFubcSxxZ9zxLFuISEiLCJlbmQiOiIwNToxNCJ9LHsiaWQiOiJ1NnN4bTdoZyIsIm5hbWUiOiJTdSBpw6dlbGltIGV2IGnDp2luZGUgdHVybGF5xLFwIGfDvHplbCDEscWfxLFrbGFyIHlha2FsxLFtLiIsImVuZCI6IjA1OjE2In0seyJpZCI6IjdwOWR4aXUxIiwibmFtZSI6IllvZ2EgeWFwYWzEsW0iLCJlbmQiOiIwNToyMCJ9LHsiaWQiOiJyc2s4cmxtNCIsIm5hbWUiOiJZYXRhxJ/EsW3EsXrEsSBvZGFtxLF6xLEgdG9wbGF5YWzEsW0uIiwiZW5kIjoiMDU6MzAifSx7ImlkIjoiM25vMWpnOTUiLCJuYW1lIjoiQmFueW95YSBHaWRlbGltIEvEsXNhIGJpciB0ZW1pemxpayB5YXBhbMSxbSIsImVuZCI6IjA1OjM1In0seyJpZCI6Ing0OXU2dGk1IiwibmFtZSI6IkRpxZ9sZXJpbWkgRsSxcsOnYWxheWF5xLFtIGJpciBkZSBLYcWfIELEsXnEsWsgYWxhecSxbSIsImVuZCI6IjA1OjQwIn0seyJpZCI6Imdndzc2ajJ0IiwibmFtZSI6IkVoIER1xZ9hIEdpcmV5aW0gQXJ0xLFrIiwiZW5kIjoiMDU6NTAifSx7ImlkIjoiaXpqd2wxMDkiLCJuYW1lIjoiQ2lsdCBCYWvEsW3EsW3EsSB5YXBhecSxbSIsImVuZCI6IjA2OjEwIn0seyJpZCI6ImV6ZHR4ZTl6IiwibmFtZSI6Ik1ha3lhasSxbcSxIFlhcGF5xLFtIiwiZW5kIjoiMDY6MjAifSx7ImlkIjoienRudXU3YjgiLCJuYW1lIjoiU2HDp2xhcsSxbcSxIGbDtm5lIGhhesSxcmxheWF5xLFtIiwiZW5kIjoiMDY6MzUifSx7ImlkIjoiNDQ1czViZ2giLCJuYW1lIjoiS2lybGkgw4dhbWHFn8SxciBBecSxcmF5xLFtLiBWYXJzYSBiaXIgdGFrxLFtIHnEsWthbWF5YSBhdGF5xLFtIiwiZW5kIjoiMDY6NDUifSx7ImlkIjoibWg5YzJ0bDciLCJuYW1lIjoiS8SxeWFmZXRpbWUgS2FyYXIgdmVyZXlpbSIsImVuZCI6IjA2OjUwIn0seyJpZCI6InZlaG0wc3J4IiwibmFtZSI6IlZhcnNhIMO8dMO8bcO8IHlhcGF5xLFtIiwiZW5kIjoiMDY6NTUifSx7ImlkIjoieHpkeHNmcjIiLCJuYW1lIjoiU2HDp2xhcsSxbcSxIGbDtm5sZXlleWltLiIsImVuZCI6IjA2OjU3In0seyJpZCI6ImNhYjVzYzA3IiwibmFtZSI6IsOHYW50YW3EsSBIYXrEsXJsYXlhecSxbSIsImVuZCI6IjA3OjE3In0seyJpZCI6Im9kbnMybzBxIiwibmFtZSI6IkJha8SxbSBvbmFyxLFtIGdlcmVrZW4gxZ9leWxlcmkgeWFwYXnEsW0iLCJlbmQiOiIwNzoyMCJ9LHsiaWQiOiJsM3RhajMxOCIsIm5hbWUiOiJFdmkgdHVybGF5xLFwIGJpcmF6IHRvcGxheWFsxLFtIGtpIHNpbmlyIHNpc3RlbWltaXogbXV0bHUgb2xzdW4uIiwiZW5kIjoiMDc6MzAifSx7ImlkIjoiNzlhY3R6cm8iLCJuYW1lIjoiRXZkZW4gw4fEsWvEsXlvcnVtLiIsImVuZCI6IjA3OjQwIn0seyJpZCI6IjJzNjY0M2VzIiwibmFtZSI6IsOHxLFrdMSxbSBHaWRpeW9ydW0uIiwiZW5kIjoiMDc6NDUifSx7ImlkIjoiZWRyazY3cm4iLCJuYW1lIjoiw5bEn2xlIFllbWXEn2lzaSIsImVuZCI6IjEyOjAwIn0seyJpZCI6InZ5cmRhNmQwIiwibmFtZSI6IsOWxJ9sZSBBcmFzxLEgU29udSIsImVuZCI6IjEzOjAwIn0seyJpZCI6InR1cnd3a3ZpIiwibmFtZSI6IkJ1IGfDvG7DvCBkZSBiaXRpcmRpbiB5xLFsZMSxeiDEscWfxLHEn8SxIiwiZW5kIjoiMTg6MzAiLCJtYXJrIjoiZW5kIn0seyJpZCI6ImsxM3k1NWF0IiwibmFtZSI6IkV2ZGVzaW4gxLBuxZ9hbGxhaCIsImVuZCI6IjE5OjE1In0seyJpZCI6ImNsODVtYm42IiwibmFtZSI6IkNpbGRpbmUgQmFrIMO8c3TDvG7DvCBkZcSfacWfdGlyLiIsImVuZCI6IjE5OjI1In0seyJpZCI6Im9jcDRseHlzIiwibmFtZSI6IlllbWVrIFlhcGFsxLFtIMWew7Z5bGUgR8O8c3NzZWwiLCJlbmQiOiIxOTozMCJ9LHsiaWQiOiJwNWt6cXp1cyIsIm5hbWUiOiJTb2ZyYW7EsSBUb3BsYSIsImVuZCI6IjIwOjAwIn0seyJpZCI6ImN5NGJ4b2YwIiwibmFtZSI6IkRpbmxlbm1layBIYWtrxLFtxLF6IiwiZW5kIjoiMjA6MTUifSx7ImlkIjoicGtudnhuNTEiLCJuYW1lIjoiQmVsa2kgYmlyIGNvb2tpZSBiZWxraSBiaXIgw6dheSBzb25yYSBUViBiYcWfxLFuZGEgU29oYmV0IiwiZW5kIjoiMjA6MjAifSx7ImlkIjoieHY4bG1sa3MiLCJuYW1lIjoiWWVyaW5lIFlhdCBlbiBpeWlzaSIsImVuZCI6IjIxOjE1In0seyJpZCI6Im8zYm5lMXFsIiwibmFtZSI6IkVuIGfDvHplbGkgVGXFn2Vra8O8ciBldG1laywgSGF5YWwga3VybWFrIHZlIG1hbmlmZXN0bGVtZWsiLCJlbmQiOiIyMToyNiJ9LHsiaWQiOiJyYjd6aHFxMCIsIm5hbWUiOiJNZXNhaSBCYcWfxLEiLCJlbmQiOiIwODozMCIsIm1hcmsiOiJzdGFydCJ9XSxbeyJpZCI6Imk0d3l1cGdiIiwibmFtZSI6IkfDvG5heWTEsW4uIFV5YW5txLHFn3PEsW4hISIsImVuZCI6IjA1OjI0In0seyJpZCI6ImFhcGN5c3B4IiwibmFtZSI6IlN1IGnDp2VsaW0gZXYgacOnaW5kZSB0dXJsYXnEsXAgZ8O8emVsIMSxxZ/EsWtsYXIgeWFrYWzEsW0uIiwiZW5kIjoiMDU6MjYifSx7ImlkIjoidmNwMGx4MW0iLCJuYW1lIjoiWW9nYSB5YXBhbMSxbSIsImVuZCI6IjA1OjMwIn0seyJpZCI6IjM1Ynp1cXM5IiwibmFtZSI6IllhdGHEn8SxbcSxesSxIG9kYW3EsXrEsSB0b3BsYXlhbMSxbS4iLCJlbmQiOiIwNTo0MCJ9LHsiaWQiOiJ3NjFicGhyMyIsIm5hbWUiOiJCYW55b3lhIEdpZGVsaW0gS8Sxc2EgYmlyIHRlbWl6bGlrIHlhcGFsxLFtIiwiZW5kIjoiMDU6NDUifSx7ImlkIjoicmRiNWltc3YiLCJuYW1lIjoiRGnFn2xlcmltaSBGxLFyw6dhbGF5YXnEsW0gYmlyIGRlIEthxZ8gQsSxecSxayBhbGF5xLFtIiwiZW5kIjoiMDU6NTAifSx7ImlkIjoicXFrcjI2aGYiLCJuYW1lIjoiRWggRHXFn2EgR2lyZXlpbSBBcnTEsWsiLCJlbmQiOiIwNjowMCJ9LHsiaWQiOiI2M2R3Nm1ybiIsIm5hbWUiOiJDaWx0IEJha8SxbcSxbcSxIHlhcGF5xLFtIiwiZW5kIjoiMDY6MjAifSx7ImlkIjoiZ3ZybXlneXIiLCJuYW1lIjoiTWFreWFqxLFtxLEgWWFwYXnEsW0iLCJlbmQiOiIwNjozMCJ9LHsiaWQiOiJ1cjg2cmZlYSIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmUgaGF6xLFybGF5YXnEsW0iLCJlbmQiOiIwNjo0NSJ9LHsiaWQiOiI4Mm8xbXNvNiIsIm5hbWUiOiJLaXJsaSDDh2FtYcWfxLFyIEF5xLFyYXnEsW0uIFZhcnNhIGJpciB0YWvEsW0gecSxa2FtYXlhIGF0YXnEsW0iLCJlbmQiOiIwNjo1NSJ9LHsiaWQiOiJ0aG5lZ3VqMyIsIm5hbWUiOiJLxLF5YWZldGltZSBLYXJhciB2ZXJleWltIiwiZW5kIjoiMDc6MDAifSx7ImlkIjoidnB2bXc1bW4iLCJuYW1lIjoiVmFyc2Egw7x0w7xtw7wgeWFwYXnEsW0iLCJlbmQiOiIwNzowNSJ9LHsiaWQiOiJvaG9zdzY1bSIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmxleWV5aW0uIiwiZW5kIjoiMDc6MDcifSx7ImlkIjoibmY3dmMwaHAiLCJuYW1lIjoiw4dhbnRhbcSxIEhhesSxcmxheWF5xLFtIiwiZW5kIjoiMDc6MjcifSx7ImlkIjoiaHdwOXZ3a2wiLCJuYW1lIjoiQmFrxLFtIG9uYXLEsW0gZ2VyZWtlbiDFn2V5bGVyaSB5YXBhecSxbSIsImVuZCI6IjA3OjMwIn0seyJpZCI6InlhZTZucXl2IiwibmFtZSI6IkV2aSB0dXJsYXnEsXAgYmlyYXogdG9wbGF5YWzEsW0ga2kgc2luaXIgc2lzdGVtaW1peiBtdXRsdSBvbHN1bi4iLCJlbmQiOiIwNzo0MCJ9LHsiaWQiOiJ4M2JtbmI3aiIsIm5hbWUiOiJFdmRlbiDDh8Sxa8SxeW9ydW0uIiwiZW5kIjoiMDc6NTAifSx7ImlkIjoiaTd4dDV6NjUiLCJuYW1lIjoiw4fEsWt0xLFtIEdpZGl5b3J1bS4iLCJlbmQiOiIwNzo1NSJ9LHsiaWQiOiJhd2I2ZzYzeCIsIm5hbWUiOiLDlsSfbGUgWWVtZcSfaXNpIiwiZW5kIjoiMTI6MTAifSx7ImlkIjoidWpicXR0ZG4iLCJuYW1lIjoiw5bEn2xlIEFyYXPEsSBTb251IiwiZW5kIjoiMTM6MTAifSx7ImlkIjoiajkycHd1NnoiLCJuYW1lIjoiQnUgZ8O8bsO8IGRlIGJpdGlyZGluIHnEsWxkxLF6IMSxxZ/EscSfxLEiLCJlbmQiOiIxODo0MCJ9LHsiaWQiOiI4dWFwcHIwbSIsIm5hbWUiOiJFdmRlc2luIMSwbsWfYWxsYWgiLCJlbmQiOiIxOToyNSJ9LHsiaWQiOiIzYjNucHljcyIsIm5hbWUiOiJDaWxkaW5lIEJhayDDvHN0w7xuw7wgZGXEn2nFn3Rpci4iLCJlbmQiOiIxOTozNSJ9LHsiaWQiOiJsaWd3ZTlrOSIsIm5hbWUiOiJZZW1layBZYXBhbMSxbSDFnsO2eWxlIEfDvHNzc2VsIiwiZW5kIjoiMTk6NDAifSx7ImlkIjoiZm5hbXVyYW0iLCJuYW1lIjoiU29mcmFuxLEgVG9wbGEiLCJlbmQiOiIyMDoxMCJ9LHsiaWQiOiJoeDd4MTlvaCIsIm5hbWUiOiJEaW5sZW5tZWsgSGFra8SxbcSxeiIsImVuZCI6IjIwOjI1In0seyJpZCI6IndvYXcyNjd2IiwibmFtZSI6IkJlbGtpIGJpciBjb29raWUgYmVsa2kgYmlyIMOnYXkgc29ucmEgVFYgYmHFn8SxbmRhIFNvaGJldCIsImVuZCI6IjIwOjMwIn0seyJpZCI6Ing0bzZoaXhzIiwibmFtZSI6IlllcmluZSBZYXQgZW4gaXlpc2kiLCJlbmQiOiIyMToyNSJ9LHsiaWQiOiJlcnQybmxwZyIsIm5hbWUiOiJFbiBnw7x6ZWxpIFRlxZ9la2vDvHIgZXRtZWssIEhheWFsIGt1cm1hayB2ZSBtYW5pZmVzdGxlbWVrIiwiZW5kIjoiMjE6MjYifSx7ImlkIjoid3BwNTd1NzEiLCJuYW1lIjoiTWVzYWkgQmHFn8SxIiwiZW5kIjoiMDg6MzAifSx7ImlkIjoiY2ltZXR0ZDUiLCJ3YWtlIjp0cnVlLCJlbmQiOiIwNTozNCIsIm5hbWUiOiJHw7xuYXlkxLFuISBZYXRha3RhbiBrYWxrLCBiaXIgYmFyZGFrIHN1IGnDpyJ9XSxbeyJpZCI6IjU0OTRweTM3IiwibmFtZSI6IkfDvG5heWTEsW4uIFV5YW5txLHFn3PEsW4hISIsImVuZCI6IjA1OjI0In0seyJpZCI6InVnbGdjY2x2IiwibmFtZSI6IlN1IGnDp2VsaW0gZXYgacOnaW5kZSB0dXJsYXnEsXAgZ8O8emVsIMSxxZ/EsWtsYXIgeWFrYWzEsW0uIiwiZW5kIjoiMDU6MjYifSx7ImlkIjoib2pwZXpiN2UiLCJuYW1lIjoiWW9nYSB5YXBhbMSxbSIsImVuZCI6IjA1OjMwIn0seyJpZCI6IjZkM215dDYxIiwibmFtZSI6IllhdGHEn8SxbcSxesSxIG9kYW3EsXrEsSB0b3BsYXlhbMSxbS4iLCJlbmQiOiIwNTo0MCJ9LHsiaWQiOiJxMzE1cm9yaiIsIm5hbWUiOiJCYW55b3lhIEdpZGVsaW0gS8Sxc2EgYmlyIHRlbWl6bGlrIHlhcGFsxLFtIiwiZW5kIjoiMDU6NDUifSx7ImlkIjoibXpkOXdzODAiLCJuYW1lIjoiRGnFn2xlcmltaSBGxLFyw6dhbGF5YXnEsW0gYmlyIGRlIEthxZ8gQsSxecSxayBhbGF5xLFtIiwiZW5kIjoiMDU6NTAifSx7ImlkIjoibTVka2wxcTgiLCJuYW1lIjoiRWggRHXFn2EgR2lyZXlpbSBBcnTEsWsiLCJlbmQiOiIwNjowMCJ9LHsiaWQiOiJsNmNhdmUwdiIsIm5hbWUiOiJDaWx0IEJha8SxbcSxbcSxIHlhcGF5xLFtIiwiZW5kIjoiMDY6MjAifSx7ImlkIjoiNnBxYzlsY2EiLCJuYW1lIjoiTWFreWFqxLFtxLEgWWFwYXnEsW0iLCJlbmQiOiIwNjozMCJ9LHsiaWQiOiJiMHBnbXI2eiIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmUgaGF6xLFybGF5YXnEsW0iLCJlbmQiOiIwNjo0NSJ9LHsiaWQiOiJwemdvamNyZiIsIm5hbWUiOiJLaXJsaSDDh2FtYcWfxLFyIEF5xLFyYXnEsW0uIFZhcnNhIGJpciB0YWvEsW0gecSxa2FtYXlhIGF0YXnEsW0iLCJlbmQiOiIwNjo1NSJ9LHsiaWQiOiIydDdlYm9iMiIsIm5hbWUiOiJLxLF5YWZldGltZSBLYXJhciB2ZXJleWltIiwiZW5kIjoiMDc6MDAifSx7ImlkIjoiM3FtNjhyNjUiLCJuYW1lIjoiVmFyc2Egw7x0w7xtw7wgeWFwYXnEsW0iLCJlbmQiOiIwNzowNSJ9LHsiaWQiOiIybzEzeW8ydSIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmxleWV5aW0uIiwiZW5kIjoiMDc6MDcifSx7ImlkIjoiaGxiOTR3OWMiLCJuYW1lIjoiw4dhbnRhbcSxIEhhesSxcmxheWF5xLFtIiwiZW5kIjoiMDc6MjcifSx7ImlkIjoiZ2JuYTEzcTIiLCJuYW1lIjoiQmFrxLFtIG9uYXLEsW0gZ2VyZWtlbiDFn2V5bGVyaSB5YXBhecSxbSIsImVuZCI6IjA3OjMwIn0seyJpZCI6IjAzMHVnNjJ6IiwibmFtZSI6IkV2aSB0dXJsYXnEsXAgYmlyYXogdG9wbGF5YWzEsW0ga2kgc2luaXIgc2lzdGVtaW1peiBtdXRsdSBvbHN1bi4iLCJlbmQiOiIwNzo0MCJ9LHsiaWQiOiJiMHlnZDdrMSIsIm5hbWUiOiJFdmRlbiDDh8Sxa8SxeW9ydW0uIiwiZW5kIjoiMDc6NTAifSx7ImlkIjoia3J0NDFoa2QiLCJuYW1lIjoiw4fEsWt0xLFtIEdpZGl5b3J1bS4iLCJlbmQiOiIwNzo1NSJ9LHsiaWQiOiJvM250eDQzNiIsIm5hbWUiOiLDlsSfbGUgWWVtZcSfaXNpIiwiZW5kIjoiMTI6MTAifSx7ImlkIjoidjRkdWExOGciLCJuYW1lIjoiw5bEn2xlIEFyYXPEsSBTb251IiwiZW5kIjoiMTM6MTAifSx7ImlkIjoiMDQ0OXQydnkiLCJuYW1lIjoiQnUgZ8O8bsO8IGRlIGJpdGlyZGluIHnEsWxkxLF6IMSxxZ/EscSfxLEiLCJlbmQiOiIxODo0MCJ9LHsiaWQiOiI4Zjl6MWI4NyIsIm5hbWUiOiJFdmRlc2luIMSwbsWfYWxsYWgiLCJlbmQiOiIxOToyNSJ9LHsiaWQiOiJzbTVsdTF0ZiIsIm5hbWUiOiJDaWxkaW5lIEJhayDDvHN0w7xuw7wgZGXEn2nFn3Rpci4iLCJlbmQiOiIxOTozNSJ9LHsiaWQiOiI5Znk3aWpycyIsIm5hbWUiOiJZZW1layBZYXBhbMSxbSDFnsO2eWxlIEfDvHNzc2VsIiwiZW5kIjoiMTk6NDAifSx7ImlkIjoiOGIzMjdkN2kiLCJuYW1lIjoiU29mcmFuxLEgVG9wbGEiLCJlbmQiOiIyMDoxMCJ9LHsiaWQiOiJ4ZHZxMWY4MCIsIm5hbWUiOiJEaW5sZW5tZWsgSGFra8SxbcSxeiIsImVuZCI6IjIwOjI1In0seyJpZCI6ImtiZWJmdHF6IiwibmFtZSI6IkJlbGtpIGJpciBjb29raWUgYmVsa2kgYmlyIMOnYXkgc29ucmEgVFYgYmHFn8SxbmRhIFNvaGJldCIsImVuZCI6IjIwOjMwIn0seyJpZCI6IjZtZDg0eDY5IiwibmFtZSI6IlllcmluZSBZYXQgZW4gaXlpc2kiLCJlbmQiOiIyMToyNSJ9LHsiaWQiOiI0N2YwcGV6eSIsIm5hbWUiOiJFbiBnw7x6ZWxpIFRlxZ9la2vDvHIgZXRtZWssIEhheWFsIGt1cm1hayB2ZSBtYW5pZmVzdGxlbWVrIiwiZW5kIjoiMjE6MjYifSx7ImlkIjoieHluaWV1aGEiLCJuYW1lIjoiTWVzYWkgQmHFn8SxIiwiZW5kIjoiMDg6MzAifSx7ImlkIjoiYWc3Y3g5bDIiLCJ3YWtlIjp0cnVlLCJlbmQiOiIwNTozNCIsIm5hbWUiOiJHw7xuYXlkxLFuISBZYXRha3RhbiBrYWxrLCBiaXIgYmFyZGFrIHN1IGnDpyJ9XSxbeyJpZCI6ImJya3ZvZXk1IiwibmFtZSI6IkfDvG5heWTEsW4uIFV5YW5txLHFn3PEsW4hISIsImVuZCI6IjA1OjE0In0seyJpZCI6Im94bTA4bmQ2IiwibmFtZSI6IlN1IGnDp2VsaW0gZXYgacOnaW5kZSB0dXJsYXnEsXAgZ8O8emVsIMSxxZ/EsWtsYXIgeWFrYWzEsW0uIiwiZW5kIjoiMDU6MTYifSx7ImlkIjoicjQ1ZTJsdjQiLCJuYW1lIjoiWW9nYSB5YXBhbMSxbSIsImVuZCI6IjA1OjIwIn0seyJpZCI6Im9mYTE2YTU3IiwibmFtZSI6IllhdGHEn8SxbcSxesSxIG9kYW3EsXrEsSB0b3BsYXlhbMSxbS4iLCJlbmQiOiIwNTozMCJ9LHsiaWQiOiJ3OTl0ZHVnMiIsIm5hbWUiOiJCYW55b3lhIEdpZGVsaW0gS8Sxc2EgYmlyIHRlbWl6bGlrIHlhcGFsxLFtIiwiZW5kIjoiMDU6MzUifSx7ImlkIjoicW80eHZmZDYiLCJuYW1lIjoiRGnFn2xlcmltaSBGxLFyw6dhbGF5YXnEsW0gYmlyIGRlIEthxZ8gQsSxecSxayBhbGF5xLFtIiwiZW5kIjoiMDU6NDAifSx7ImlkIjoiOWh5dWpycmEiLCJuYW1lIjoiRWggRHXFn2EgR2lyZXlpbSBBcnTEsWsiLCJlbmQiOiIwNTo1MCJ9LHsiaWQiOiJnaDBjdmNrdyIsIm5hbWUiOiJDaWx0IEJha8SxbcSxbcSxIHlhcGF5xLFtIiwiZW5kIjoiMDY6MTAifSx7ImlkIjoib2MwY3QwdjMiLCJuYW1lIjoiTWFreWFqxLFtxLEgWWFwYXnEsW0iLCJlbmQiOiIwNjoyMCJ9LHsiaWQiOiJneXFwZ3BiayIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmUgaGF6xLFybGF5YXnEsW0iLCJlbmQiOiIwNjozNSJ9LHsiaWQiOiJlZGM5MXYwZSIsIm5hbWUiOiJLaXJsaSDDh2FtYcWfxLFyIEF5xLFyYXnEsW0uIFZhcnNhIGJpciB0YWvEsW0gecSxa2FtYXlhIGF0YXnEsW0iLCJlbmQiOiIwNjo0NSJ9LHsiaWQiOiJqdDRqY3JpaiIsIm5hbWUiOiJLxLF5YWZldGltZSBLYXJhciB2ZXJleWltIiwiZW5kIjoiMDY6NTAifSx7ImlkIjoidGt5a3p2MjUiLCJuYW1lIjoiVmFyc2Egw7x0w7xtw7wgeWFwYXnEsW0iLCJlbmQiOiIwNjo1NSJ9LHsiaWQiOiJqcTY1YnE1ZSIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmxleWV5aW0uIiwiZW5kIjoiMDY6NTcifSx7ImlkIjoiYWF0ZjEzZWoiLCJuYW1lIjoiw4dhbnRhbcSxIEhhesSxcmxheWF5xLFtIiwiZW5kIjoiMDc6MTcifSx7ImlkIjoienJoczNtMmEiLCJuYW1lIjoiQmFrxLFtIG9uYXLEsW0gZ2VyZWtlbiDFn2V5bGVyaSB5YXBhecSxbSIsImVuZCI6IjA3OjIwIn0seyJpZCI6Im93NHlzMnd5IiwibmFtZSI6IkV2aSB0dXJsYXnEsXAgYmlyYXogdG9wbGF5YWzEsW0ga2kgc2luaXIgc2lzdGVtaW1peiBtdXRsdSBvbHN1bi4iLCJlbmQiOiIwNzozMCJ9LHsiaWQiOiJldDFoNmNrMyIsIm5hbWUiOiJFdmRlbiDDh8Sxa8SxeW9ydW0uIiwiZW5kIjoiMDc6NDAifSx7ImlkIjoiMmJydjVoY3EiLCJuYW1lIjoiw4fEsWt0xLFtIEdpZGl5b3J1bS4iLCJlbmQiOiIwNzo0NSJ9LHsiaWQiOiJwcHhoamloMiIsIm5hbWUiOiLDlsSfbGUgWWVtZcSfaXNpIiwiZW5kIjoiMTI6MDAifSx7ImlkIjoiNXdwdnJ5aTUiLCJuYW1lIjoiw5bEn2xlIEFyYXPEsSBTb251IiwiZW5kIjoiMTM6MDAifSx7ImlkIjoiMDB5Z3l3ZngiLCJuYW1lIjoiQnUgZ8O8bsO8IGRlIGJpdGlyZGluIHnEsWxkxLF6IMSxxZ/EscSfxLEiLCJlbmQiOiIxODozMCJ9LHsiaWQiOiJtejllOGpnZCIsIm5hbWUiOiJFdmRlc2luIMSwbsWfYWxsYWgiLCJlbmQiOiIxOToxNSJ9LHsiaWQiOiJpbmF1OHVlYyIsIm5hbWUiOiJDaWxkaW5lIEJhayDDvHN0w7xuw7wgZGXEn2nFn3Rpci4iLCJlbmQiOiIxOToyNSJ9LHsiaWQiOiJ1a3hsanJkMSIsIm5hbWUiOiJZZW1layBZYXBhbMSxbSDFnsO2eWxlIEfDvHNzc2VsIiwiZW5kIjoiMTk6MzAifSx7ImlkIjoicmtheTdoN2IiLCJuYW1lIjoiU29mcmFuxLEgVG9wbGEiLCJlbmQiOiIyMDowMCJ9LHsiaWQiOiJ6eHd1NjNmciIsIm5hbWUiOiJEaW5sZW5tZWsgSGFra8SxbcSxeiIsImVuZCI6IjIwOjE1In0seyJpZCI6Imw5bDZrcDc2IiwibmFtZSI6IkJlbGtpIGJpciBjb29raWUgYmVsa2kgYmlyIMOnYXkgc29ucmEgVFYgYmHFn8SxbmRhIFNvaGJldCIsImVuZCI6IjIwOjIwIn0seyJpZCI6InFpNWozbXJiIiwibmFtZSI6IlllcmluZSBZYXQgZW4gaXlpc2kiLCJlbmQiOiIyMToxNSJ9LHsiaWQiOiJnZDBoamJpMSIsIm5hbWUiOiJFbiBnw7x6ZWxpIFRlxZ9la2vDvHIgZXRtZWssIEhheWFsIGt1cm1hayB2ZSBtYW5pZmVzdGxlbWVrIiwiZW5kIjoiMjE6MjYifSx7ImlkIjoiaTd2MHdmZTQiLCJuYW1lIjoiTWVzYWkgQmHFn8SxIiwiZW5kIjoiMDg6MzAifSx7ImlkIjoibTMxbXZpYWciLCJ3YWtlIjp0cnVlLCJlbmQiOiIwNToyNCIsIm5hbWUiOiJHw7xuYXlkxLFuISBZYXRha3RhbiBrYWxrLCBiaXIgYmFyZGFrIHN1IGnDpyJ9XSxbeyJpZCI6Imx2djhhdDViIiwibmFtZSI6IkfDvG5heWTEsW4uIFV5YW5txLHFn3PEsW4hISIsImVuZCI6IjA1OjI0In0seyJpZCI6InhtemozOWcyIiwibmFtZSI6IlN1IGnDp2VsaW0gZXYgacOnaW5kZSB0dXJsYXnEsXAgZ8O8emVsIMSxxZ/EsWtsYXIgeWFrYWzEsW0uIiwiZW5kIjoiMDU6MjYifSx7ImlkIjoia2VmeHJmaTciLCJuYW1lIjoiWW9nYSB5YXBhbMSxbSIsImVuZCI6IjA1OjMwIn0seyJpZCI6Ind1ZWVoMzN4IiwibmFtZSI6IllhdGHEn8SxbcSxesSxIG9kYW3EsXrEsSB0b3BsYXlhbMSxbS4iLCJlbmQiOiIwNTo0MCJ9LHsiaWQiOiJmdWh0bWdtaSIsIm5hbWUiOiJCYW55b3lhIEdpZGVsaW0gS8Sxc2EgYmlyIHRlbWl6bGlrIHlhcGFsxLFtIiwiZW5kIjoiMDU6NDUifSx7ImlkIjoibXEycTk5OHEiLCJuYW1lIjoiRGnFn2xlcmltaSBGxLFyw6dhbGF5YXnEsW0gYmlyIGRlIEthxZ8gQsSxecSxayBhbGF5xLFtIiwiZW5kIjoiMDU6NTAifSx7ImlkIjoidjFmZzE4MHUiLCJuYW1lIjoiRWggRHXFn2EgR2lyZXlpbSBBcnTEsWsiLCJlbmQiOiIwNjowMCJ9LHsiaWQiOiJ6dTBheDA2OCIsIm5hbWUiOiJDaWx0IEJha8SxbcSxbcSxIHlhcGF5xLFtIiwiZW5kIjoiMDY6MjAifSx7ImlkIjoidW9ib2xiaXAiLCJuYW1lIjoiTWFreWFqxLFtxLEgWWFwYXnEsW0iLCJlbmQiOiIwNjozMCJ9LHsiaWQiOiI3d3A1NGU4OSIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmUgaGF6xLFybGF5YXnEsW0iLCJlbmQiOiIwNjo0NSJ9LHsiaWQiOiJnaHhwYWtwZyIsIm5hbWUiOiJLaXJsaSDDh2FtYcWfxLFyIEF5xLFyYXnEsW0uIFZhcnNhIGJpciB0YWvEsW0gecSxa2FtYXlhIGF0YXnEsW0iLCJlbmQiOiIwNjo1NSJ9LHsiaWQiOiJjOTZsdGMyOCIsIm5hbWUiOiJLxLF5YWZldGltZSBLYXJhciB2ZXJleWltIiwiZW5kIjoiMDc6MDAifSx7ImlkIjoiZ3dlMmhlYTYiLCJuYW1lIjoiVmFyc2Egw7x0w7xtw7wgeWFwYXnEsW0iLCJlbmQiOiIwNzowNSJ9LHsiaWQiOiJpYmpobDcyayIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmxleWV5aW0uIiwiZW5kIjoiMDc6MDcifSx7ImlkIjoiNGJlbzJsdTEiLCJuYW1lIjoiw4dhbnRhbcSxIEhhesSxcmxheWF5xLFtIiwiZW5kIjoiMDc6MjcifSx7ImlkIjoiczVhYXNhOW8iLCJuYW1lIjoiQmFrxLFtIG9uYXLEsW0gZ2VyZWtlbiDFn2V5bGVyaSB5YXBhecSxbSIsImVuZCI6IjA3OjMwIn0seyJpZCI6ImhxMmd2ajU3IiwibmFtZSI6IkV2aSB0dXJsYXnEsXAgYmlyYXogdG9wbGF5YWzEsW0ga2kgc2luaXIgc2lzdGVtaW1peiBtdXRsdSBvbHN1bi4iLCJlbmQiOiIwNzo0MCJ9LHsiaWQiOiJpZXVuOXBwaiIsIm5hbWUiOiJFdmRlbiDDh8Sxa8SxeW9ydW0uIiwiZW5kIjoiMDc6NTAifSx7ImlkIjoiMjg3NnhlMnMiLCJuYW1lIjoiw4fEsWt0xLFtIEdpZGl5b3J1bS4iLCJlbmQiOiIwNzo1NSJ9LHsiaWQiOiJtYTg5aXh5YSIsIm5hbWUiOiLDlsSfbGUgWWVtZcSfaXNpIiwiZW5kIjoiMTI6MTAifSx7ImlkIjoiM3RtOWMzNHEiLCJuYW1lIjoiw5bEn2xlIEFyYXPEsSBTb251IiwiZW5kIjoiMTM6MTAifSx7ImlkIjoiZGxxaTc3M2giLCJuYW1lIjoiQnUgZ8O8bsO8IGRlIGJpdGlyZGluIHnEsWxkxLF6IMSxxZ/EscSfxLEiLCJlbmQiOiIxODo0MCJ9LHsiaWQiOiI1YnFzZnllNyIsIm5hbWUiOiJFdmRlc2luIMSwbsWfYWxsYWgiLCJlbmQiOiIxOToyNSJ9LHsiaWQiOiJ5b2J6amMzZiIsIm5hbWUiOiJDaWxkaW5lIEJhayDDvHN0w7xuw7wgZGXEn2nFn3Rpci4iLCJlbmQiOiIxOTozNSJ9LHsiaWQiOiJ6bDJrM2hxOCIsIm5hbWUiOiJZZW1layBZYXBhbMSxbSDFnsO2eWxlIEfDvHNzc2VsIiwiZW5kIjoiMTk6NDAifSx7ImlkIjoieWk4MGdoMnIiLCJuYW1lIjoiU29mcmFuxLEgVG9wbGEiLCJlbmQiOiIyMDoxMCJ9LHsiaWQiOiJraW9rc3dxOCIsIm5hbWUiOiJEaW5sZW5tZWsgSGFra8SxbcSxeiIsImVuZCI6IjIwOjI1In0seyJpZCI6ImVwYjU2ejl1IiwibmFtZSI6IkJlbGtpIGJpciBjb29raWUgYmVsa2kgYmlyIMOnYXkgc29ucmEgVFYgYmHFn8SxbmRhIFNvaGJldCIsImVuZCI6IjIwOjMwIn0seyJpZCI6Imxlemk4Zmt2IiwibmFtZSI6IlllcmluZSBZYXQgZW4gaXlpc2kiLCJlbmQiOiIyMToyNSJ9LHsiaWQiOiJobG5ya2tybyIsIm5hbWUiOiJFbiBnw7x6ZWxpIFRlxZ9la2vDvHIgZXRtZWssIEhheWFsIGt1cm1hayB2ZSBtYW5pZmVzdGxlbWVrIiwiZW5kIjoiMjE6MjYifSx7ImlkIjoiZzZ2aTg0Y2YiLCJuYW1lIjoiTWVzYWkgQmHFn8SxIiwiZW5kIjoiMDg6MzAifSx7ImlkIjoiYTBhOWw0cTQiLCJ3YWtlIjp0cnVlLCJlbmQiOiIwNTozNCIsIm5hbWUiOiJHw7xuYXlkxLFuISBZYXRha3RhbiBrYWxrLCBiaXIgYmFyZGFrIHN1IGnDpyJ9XSxbeyJpZCI6InI2bDhvOGFlIiwibmFtZSI6IkfDvG5heWTEsW4uIFV5YW5txLHFn3PEsW4hISIsImVuZCI6IjA1OjI0In0seyJpZCI6ImNkY2h3Y3J6IiwibmFtZSI6IlN1IGnDp2VsaW0gZXYgacOnaW5kZSB0dXJsYXnEsXAgZ8O8emVsIMSxxZ/EsWtsYXIgeWFrYWzEsW0uIiwiZW5kIjoiMDU6MjYifSx7ImlkIjoidHAxYzBoY3AiLCJuYW1lIjoiWW9nYSB5YXBhbMSxbSIsImVuZCI6IjA1OjMwIn0seyJpZCI6ImNmNzdrc2J6IiwibmFtZSI6IllhdGHEn8SxbcSxesSxIG9kYW3EsXrEsSB0b3BsYXlhbMSxbS4iLCJlbmQiOiIwNTo0MCJ9LHsiaWQiOiJlcWk1ajFqeCIsIm5hbWUiOiJCYW55b3lhIEdpZGVsaW0gS8Sxc2EgYmlyIHRlbWl6bGlrIHlhcGFsxLFtIiwiZW5kIjoiMDU6NDUifSx7ImlkIjoiamp2NHA4ZnoiLCJuYW1lIjoiRGnFn2xlcmltaSBGxLFyw6dhbGF5YXnEsW0gYmlyIGRlIEthxZ8gQsSxecSxayBhbGF5xLFtIiwiZW5kIjoiMDU6NTAifSx7ImlkIjoiaWZ1amdheTMiLCJuYW1lIjoiRWggRHXFn2EgR2lyZXlpbSBBcnTEsWsiLCJlbmQiOiIwNjowMCJ9LHsiaWQiOiJzc2h0bHp6NiIsIm5hbWUiOiJDaWx0IEJha8SxbcSxbcSxIHlhcGF5xLFtIiwiZW5kIjoiMDY6MjAifSx7ImlkIjoiYnhtaW8zbnoiLCJuYW1lIjoiTWFreWFqxLFtxLEgWWFwYXnEsW0iLCJlbmQiOiIwNjozMCJ9LHsiaWQiOiI5Z2dxdDBqMiIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmUgaGF6xLFybGF5YXnEsW0iLCJlbmQiOiIwNjo0NSJ9LHsiaWQiOiI0MG9sM3JseiIsIm5hbWUiOiJLaXJsaSDDh2FtYcWfxLFyIEF5xLFyYXnEsW0uIFZhcnNhIGJpciB0YWvEsW0gecSxa2FtYXlhIGF0YXnEsW0iLCJlbmQiOiIwNjo1NSJ9LHsiaWQiOiIxNzAzbjV3dyIsIm5hbWUiOiJLxLF5YWZldGltZSBLYXJhciB2ZXJleWltIiwiZW5kIjoiMDc6MDAifSx7ImlkIjoid2ZhbjFrbmQiLCJuYW1lIjoiVmFyc2Egw7x0w7xtw7wgeWFwYXnEsW0iLCJlbmQiOiIwNzowNSJ9LHsiaWQiOiJ4d3ZmYnd5MCIsIm5hbWUiOiJTYcOnbGFyxLFtxLEgZsO2bmxleWV5aW0uIiwiZW5kIjoiMDc6MDcifSx7ImlkIjoieDI3ZWV0YXQiLCJuYW1lIjoiw4dhbnRhbcSxIEhhesSxcmxheWF5xLFtIiwiZW5kIjoiMDc6MjcifSx7ImlkIjoicGhlc21pb3EiLCJuYW1lIjoiQmFrxLFtIG9uYXLEsW0gZ2VyZWtlbiDFn2V5bGVyaSB5YXBhecSxbSIsImVuZCI6IjA3OjMwIn0seyJpZCI6Imh3YmtsNXo2IiwibmFtZSI6IkV2aSB0dXJsYXnEsXAgYmlyYXogdG9wbGF5YWzEsW0ga2kgc2luaXIgc2lzdGVtaW1peiBtdXRsdSBvbHN1bi4iLCJlbmQiOiIwNzo0MCJ9LHsiaWQiOiJvbjF2NWk4bCIsIm5hbWUiOiJFdmRlbiDDh8Sxa8SxeW9ydW0uIiwiZW5kIjoiMDc6NTAifSx7ImlkIjoiY3RmaTducjgiLCJuYW1lIjoiQ3VtYXJ0ZXNpIEdlem1lc2luZSBIYXrEsXLEsW0iLCJlbmQiOiIwNzo1NSJ9LHsiaWQiOiJ1cXNkdnpvcyIsIm5hbWUiOiJZZXJpbmUgWWF0IGVuIGl5aXNpIiwiZW5kIjoiMjE6MjUifSx7ImlkIjoiejZzczlpbWEiLCJuYW1lIjoiVG96IGFsYXnEsW0uIEV2aSBTw7xww7xyZXlpbSIsImVuZCI6IjE0OjAwIn0seyJpZCI6IjY0dzJ3dTNiIiwibmFtZSI6IsOHYW1hxZ/EsXIgYXRhecSxbS4iLCJlbmQiOiIxNTowMCJ9LHsiaWQiOiI3aGNuYWZqNiIsIm5hbWUiOiJFbiBnw7x6ZWxpIFRlxZ9la2vDvHIgZXRtZWssIEhheWFsIGt1cm1hayB2ZSBtYW5pZmVzdGxlbWVrIiwiZW5kIjoiMjE6MjYifSx7ImlkIjoiemdseDNuMzUiLCJuYW1lIjoiTWVzYWkgQmHFn8SxIiwiZW5kIjoiMDg6MzAifSx7ImlkIjoiZm9ranh1djciLCJ3YWtlIjp0cnVlLCJlbmQiOiIwNTozNCIsIm5hbWUiOiJHw7xuYXlkxLFuISBZYXRha3RhbiBrYWxrLCBiaXIgYmFyZGFrIHN1IGnDpyJ9XSxbeyJpZCI6InVtaHllc2phIiwibmFtZSI6IkfDvG5heWTEsW4uIFV5YW5txLHFn3PEsW4hISIsImVuZCI6IjA2OjI0In0seyJpZCI6IjA2bXI4cGVkIiwibmFtZSI6IlN1IGnDp2VsaW0gZXYgacOnaW5kZSB0dXJsYXnEsXAgZ8O8emVsIMSxxZ/EsWtsYXIgeWFrYWzEsW0uIiwiZW5kIjoiMDY6MjYifSx7ImlkIjoidmRsNjJ1bXUiLCJuYW1lIjoiWW9nYSB5YXBhbMSxbSIsImVuZCI6IjA2OjMwIn0seyJpZCI6Im12MjFjdWVqIiwibmFtZSI6IllhdGHEn8SxbcSxesSxIG9kYW3EsXrEsSB0b3BsYXlhbMSxbS4iLCJlbmQiOiIwNjo0MCJ9LHsiaWQiOiJlZGxmNHl4bSIsIm5hbWUiOiJCYW55b3lhIEdpZGVsaW0gS8Sxc2EgYmlyIHRlbWl6bGlrIHlhcGFsxLFtIiwiZW5kIjoiMDY6NDUifSx7ImlkIjoiN3VkdXFrZGMiLCJuYW1lIjoiRGnFn2xlcmltaSBGxLFyw6dhbGF5YXnEsW0gYmlyIGRlIEthxZ8gQsSxecSxayBhbGF5xLFtIiwiZW5kIjoiMDY6NTAifSx7ImlkIjoiMW9tZmJvMHAiLCJuYW1lIjoiQ2lsdCBCYWvEsW3EsSB2ZSBNYWt5YWogeWFwYXnEsW0iLCJlbmQiOiIwNzowMCJ9LHsiaWQiOiJtOTBkd3FtdSIsIm5hbWUiOiJNYWt5YWrEsW3EsSBZYXBhecSxbSIsImVuZCI6IjAwOjMwIn0seyJpZCI6IjRidzVsdGk2IiwibmFtZSI6IktvxZ91eWEgZ2lkaXlvcnVtLiBZYSBkYSBldmltIGRlIGZpdG5lc3NzIiwiZW5kIjoiMDg6MDAifSx7ImlkIjoiODVta3pudDkiLCJuYW1lIjoiVmFyc2Egw7x0w7xtw7wgeWFwYXnEsW0iLCJlbmQiOiIwMDowNSJ9LHsiaWQiOiI4Y3hjODBudSIsIm5hbWUiOiJLb8WfdSB5YSBkYSBFZ3plcnNpeiBpw6dpbiBIYXrEsXJsYW5hecSxbSIsImVuZCI6IjA3OjMwIn0seyJpZCI6Imt0endqcXYzIiwibmFtZSI6IkJpciBLYWh2ZSBNb2xhc8SxIiwiZW5kIjoiMDg6NDUifSx7ImlkIjoibTRsZDlpdjQiLCJuYW1lIjoiTWFya2V0LCDDtnRlYmVyaSBpxZ9sZXIgc2FhdGkiLCJlbmQiOiIwOTowMCJ9LHsiaWQiOiJ0Ym1lZDNyZiIsIm5hbWUiOiJCaXJsaWt0ZWxpayBuZSBnw7x6ZWwgxZ9leSIsImVuZCI6IjEwOjAwIn0seyJpZCI6Imo5MnJvYngzIiwibmFtZSI6IkJpciBFdiBpxZ9pIHNlw6dlbGltIHZlIHlhcGFsxLFtIiwiZW5kIjoiMTU6MDAifSx7ImlkIjoienZycXJwY3IiLCJuYW1lIjoiWWVtZWsgSGF6xLFybGF5YWzEsW0iLCJlbmQiOiIxNzowMCJ9LHsiaWQiOiJpeW8zZHRiMSIsIm5hbWUiOiJZYXQgWWVyaW5lIFlhdCIsImVuZCI6IjIxOjE1In0seyJpZCI6IjRiYmhkOWJ5IiwibmFtZSI6IkVuIGfDvHplbGkgVGXFn2Vra8O8ciBldG1laywgSGF5YWwga3VybWFrIHZlIG1hbmlmZXN0bGVtZWsiLCJlbmQiOiIyMToyNiJ9LHsiaWQiOiJmbWswYXRhZSIsIm5hbWUiOiJNZXNhaSBCYcWfxLEiLCJlbmQiOiIwODozMCJ9XV0sInJ1bnMiOnsiMjAyNi0xMS0zMCI6eyJzdGFydGVkQXQiOjE3OTYwNDMzODM3NDAsImRvbmUiOnsiMXc5Mjg2MDIiOjE3OTYwNDMzOTkzNjUsInU2c3htN2hnIjoxNzk2MDQzNDAwMTYwLCI3cDlkeGl1MSI6MTc5NjA0MzQwMDkyMSwiaTZ4M3A4bWoiOjE3OTYwNDM0MDE5MjAsInJzazhybG00IjoxNzk2MDQzNDAzMDgxLCIzbm8xamc5NSI6MTc5NjA0MzQwMzQ1NSwieDQ5dTZ0aTUiOjE3OTYwNDM0MDQ0ODcsImdndzc2ajJ0IjoxNzk2MDQzNDA1MjU5LCJpemp3bDEwOSI6MTc5NjA0MzQwNjMxNCwiZXpkdHhlOXoiOjE3OTYwNDM0MDY5MzksInp0bnV1N2I4IjoxNzk2MDQzNDA3NjIzLCI0NDVzNWJnaCI6MTc5NjA0MzQwODczMSwibWg5YzJ0bDciOjE3OTYwNDM0MTE4NTMsInZlaG0wc3J4IjoxNzk2MDQzNDEzODczLCJ4emR4c2ZyMiI6MTc5NjA0MzQxNDI5Mywib2RuczJvMHEiOjE3OTYwNDM0MTg5MzEsImNhYjVzYzA3IjoxNzk2MDQzNDE5NjYzLCJsM3RhajMxOCI6MTc5NjA0MzQyMDYwNiwiNzlhY3R6cm8iOjE3OTYwNDM0MjEwMTksIjJzNjY0M2VzIjoxNzk2MDQzNDIxNDg3LCJlZHJrNjdybiI6MTc5NjA0MzQyMjE3MSwidnlyZGE2ZDAiOjE3OTYwNDM0MjI3MjcsInJiN3pocXEwIjoxNzk2MDUwMjE2MzIyLCIycmMwdTFodiI6MTc5NjA1MTI4Mjc5Nn19fSwic291bmQiOnRydWUsIndha2UiOnsidGltZSI6IjA1OjI0IiwiZGF5cyI6WzAsMSwyLDMsNCw1XX0sIndvcmsiOnsic3RhcnQiOiIwODozMCIsImVuZCI6IjE4OjMwIiwiY29tbXV0ZSI6MzAsInNob3dlciI6WzAsMyw2XX0sIndha2U1MjQiOnRydWUsImNhbG0iOnRydWUsImhvbWUiOnsicm9vbXMiOlt7ImlkIjoiaDhmeDUzbm4iLCJuYW1lIjoiQmFueW8iLCJ4IjoyLjUsInkiOjE0LCJ3IjoxMCwiaCI6Ni41fSx7ImlkIjoianNucXNpcWQiLCJuYW1lIjoiWWF0YWsgb2RhbSIsIngiOjIuNSwieSI6Ny41LCJ3IjoxMCwiaCI6Ni41fSx7ImlkIjoiaGh0NTF0ejYiLCJuYW1lIjoiS29yaWRvciIsIngiOjEyLjUsInkiOjcuNSwidyI6MywiaCI6MTN9LHsiaWQiOiJsMDNtNDZ3YSIsIm5hbWUiOiJBeWJhbGFuxLFuIE9kYSIsIngiOjEyLjUsInkiOjEuNSwidyI6MTAsImgiOjZ9LHsiaWQiOiJzdXdsb2ZicSIsIm5hbWUiOiJTYWxvbiIsIngiOjE1LjUsInkiOjcuNSwidyI6MTIuNSwiaCI6MTF9LHsiaWQiOiJxZGF5ejM2OCIsIm5hbWUiOiJBeWLDvGtlbmluIE9kYSIsIngiOjIyLjUsInkiOjEuNSwidyI6NywiaCI6Nn0seyJpZCI6Imc2aXpwZjBuIiwibmFtZSI6Ik11dGZhayIsIngiOjE1LjUsInkiOjE4LjUsInciOjEyLjUsImgiOjYuNX0seyJpZCI6ImFwbXBqbXJpIiwibmFtZSI6IkFudHJlIiwieCI6Mi41LCJ5IjoyMC41LCJ3IjoxMywiaCI6NC41fSx7ImlkIjoibmFhc3I3NHoiLCJuYW1lIjoid2MiLCJ4Ijo2LCJ5IjoyNSwidyI6NCwiaCI6Mn0seyJpZCI6Im5lYTY3Zmg2IiwibmFtZSI6IkJhbGtvbiBpxZ90ZSBnw7x5YSIsIngiOjI4LCJ5IjoxNi41LCJ3Ijo1LCJoIjo3LjV9LHsiaWQiOiJwYnJhNDViaiIsIm5hbWUiOiJCYWxrb25jdWsiLCJ4IjoxNy41LCJ5IjotMSwidyI6MTIsImgiOjIuNX1dLCJpdGVtcyI6W3siaWQiOiJ1dzR4MTV3cyIsInQiOiJkZXNrIiwieCI6MTIuNSwieSI6MS41LCJyIjo5MCwidyI6MiwiaCI6MS43NX0seyJpZCI6IjJlMzVpYXE5IiwidCI6InJ1ZyIsIngiOjE4LjUsInkiOjE5LCJyIjoxODAsInciOjUuNzUsImgiOjQuNX0seyJpZCI6Im41cHZrcWF1IiwidCI6InJ1ZyIsIngiOjQuNSwieSI6OC41LCJyIjoxODAsInciOjUuNzUsImgiOjQuNX0seyJpZCI6Ijh6ZXoyOHFwIiwidCI6InJ1ZyIsIngiOjE2LCJ5IjoxMC41LCJyIjo5MCwidyI6NS43NSwiaCI6NC41fSx7ImlkIjoiMGFlNXZ5MTYiLCJ0IjoicnVnIiwieCI6MjIuNSwieSI6MTAuNSwiciI6OTAsInciOjUuNzUsImgiOjQuNX0seyJpZCI6InUxMHB5MDE0IiwidCI6ImNoYWlyIiwieCI6NywieSI6OC41LCJyIjoxODB9LHsiaWQiOiJ3Z2hjYXd2OSIsInQiOiJiZWQiLCJ4Ijo2LCJ5IjoxMC41LCJyIjoxODAsInciOjIuNSwiaCI6My4yNX0seyJpZCI6InVleWZnbm54IiwidCI6ImJlZCIsIngiOjE5LjUsInkiOjQuNSwiciI6OTAsInciOjIuNSwiaCI6My4yNX0seyJpZCI6InZ5M241MnV6IiwidCI6ImJlZCIsIngiOjI2LjUsInkiOjEuNSwiciI6OTAsInciOjIuNSwiaCI6My4yNX0seyJpZCI6InB2a2licWxkIiwidCI6InR1YiIsIngiOjIuNSwieSI6MTUuNSwiciI6MH0seyJpZCI6InY2aGt0N2pwIiwidCI6InNpbmsiLCJ4Ijo4LCJ5IjoxOCwiciI6MTgwfSx7ImlkIjoiOW9jczlwaGwiLCJ0IjoidG9pbGV0IiwieCI6NiwieSI6MTguNSwiciI6MTgwfSx7ImlkIjoicG1obzF2bzQiLCJ0Ijoid2FzaGVyIiwieCI6MTAsInkiOjE3LjUsInIiOjE4MH0seyJpZCI6Im9heHNsNmN4IiwidCI6IndhcmRyb2JlIiwieCI6OCwieSI6MTkuNSwiciI6MCwidyI6NC4yNSwiaCI6MX0seyJpZCI6IjBkeGVlZzh5IiwidCI6InRhYmxlIiwieCI6MTcsInkiOjkuNSwiciI6MCwidyI6MS43NSwiaCI6NX0seyJpZCI6ImRubTQ1MnB4IiwidCI6Im5pZ2h0c3RhbmQiLCJ4Ijo4LjY1LCJ5IjoxMi42NSwiciI6MCwidyI6MSwiaCI6MX0seyJpZCI6Imd3OW8xb3R1IiwidCI6Im5pZ2h0c3RhbmQiLCJ4IjoxNy41LCJ5Ijo2LCJyIjowLCJ3IjoxLCJoIjoxfSx7ImlkIjoiejN4Y2l5cWYiLCJ0IjoiYmFza2V0IiwieCI6OCwieSI6MTQsInIiOjB9LHsiaWQiOiJvYXlkbjExcSIsInQiOiJiYXNrZXQiLCJ4Ijo2LjUsInkiOjE0LCJyIjowfSx7ImlkIjoicXRlMDVudHQiLCJ0IjoiYmFza2V0IiwieCI6OS41LCJ5IjoxNCwiciI6MH0seyJpZCI6InAwcmQxamd4IiwidCI6ImRlc2siLCJ4Ijo2LCJ5Ijo3LjUsInIiOjB9LHsiaWQiOiJoeWd0OHVhdiIsInQiOiJ3YXJkcm9iZSIsIngiOjIuNSwieSI6MjAuNSwiciI6MTgwLCJ3Ijo5Ljc1LCJoIjoxLjI1fSx7ImlkIjoiZDZzeWYxcXYiLCJ0IjoidHYiLCJ4IjoyMi41LCJ5IjoxNy41LCJyIjoxODAsInciOjQsImgiOjAuNzV9LHsiaWQiOiJ3MnJkdnJtOCIsInQiOiJmcmlkZ2UiLCJ4IjoyNiwieSI6MjMsInIiOjB9LHsiaWQiOiJlMnA0NHlvMCIsInQiOiJjb3VudGVyIiwieCI6MTgsInkiOjIzLjUsInIiOjAsInciOjUuNSwiaCI6MS4yNX0seyJpZCI6ImtqeHRxYm44IiwidCI6InNpbmsiLCJ4IjoyNCwieSI6MjMuNSwiciI6MTgwfSx7ImlkIjoibXhoejV0ankiLCJ0Ijoic3RvdmUiLCJ4IjoxNiwieSI6MjMsInIiOjAsInciOjEuNzUsImgiOjEuNX0seyJpZCI6InYzeDF4a3kzIiwidCI6InRhYmxlIiwieCI6MjAsInkiOjE4LjUsInIiOjB9LHsiaWQiOiJpbmJ2YjEzdyIsInQiOiJjaGFpciIsIngiOjE3LjUsInkiOjE1LCJyIjoxODAsInciOjEsImgiOjF9LHsiaWQiOiIzemphdjF0NCIsInQiOiJjaGFpciIsIngiOjE4LjUsInkiOjEwLjUsInIiOjkwLCJ3IjoxLCJoIjoxfSx7ImlkIjoibG1mYnFhbjIiLCJ0IjoiY2hhaXIiLCJ4IjoxOC41LCJ5IjoxMi41LCJyIjo5MCwidyI6MSwiaCI6MX0seyJpZCI6InF3ZzFpY2VmIiwidCI6ImNoYWlyIiwieCI6MTQsInkiOjExLjUsInIiOjI3MCwidyI6NC41LCJoIjoxfSx7ImlkIjoiOGV2eXZ1ZGYiLCJ0IjoiY2hhaXIiLCJ4IjoxNy41LCJ5Ijo4LCJyIjowLCJ3IjoxLCJoIjoxfSx7ImlkIjoienBwNHRlZDkiLCJ0IjoiYXJtY2hhaXIiLCJ4IjoyNS41LCJ5IjoxNSwiciI6MTgwfSx7ImlkIjoiMTl6cThldjAiLCJ0IjoiYXJtY2hhaXIiLCJ4IjoxOSwieSI6MTEuNSwiciI6MjcwLCJ3Ijo1LjUsImgiOjEuNzV9LHsiaWQiOiJvMTlhbGxlZSIsInQiOiJhcm1jaGFpciIsIngiOjIyLjUsInkiOjcuNSwiciI6MCwidyI6NS41LCJoIjoxLjc1fSx7ImlkIjoieGw1dDdhbTgiLCJ0IjoieG1hcyIsIngiOjI2LCJ5IjoxMywiciI6MH0seyJpZCI6InJtZjI5cGIzIiwidCI6InJ1ZyIsIngiOjgsInkiOjE5LjUsInIiOjkwLCJ3IjoyLjUsImgiOjh9LHsiaWQiOiJ3cmt2dTdwMSIsInQiOiJydWciLCJ4IjoxMywieSI6OC41LCJyIjowLCJ3IjoyLCJoIjo4LjV9LHsiaWQiOiJ2ejljZXEwZyIsInQiOiJjb2ZmZWUiLCJ4IjoyMywieSI6MTAuNSwiciI6OTAsInciOjMuNzUsImgiOjMuMjV9LHsiaWQiOiI2cmNrOXh5ZCIsInQiOiJ3YXJkcm9iZSIsIngiOjIzLjUsInkiOjE4LjUsInIiOjAsInciOjIsImgiOjEuNX0seyJpZCI6Ijl2YzNnd3UyIiwidCI6IndhcmRyb2JlIiwieCI6MjYsInkiOjE4LjUsInIiOjAsInciOjIsImgiOjEuNX0seyJpZCI6ImFjdmE4ZjMxIiwidCI6InRyYXNoIiwieCI6MjguNSwieSI6MTguNSwiciI6MCwidyI6MiwiaCI6Mi4yNX0seyJpZCI6Im91bjc4dHo5IiwidCI6InRyYXNoIiwieCI6MTUuNSwieSI6MjIsInIiOjB9LHsiaWQiOiJlMHg3cmo3YyIsInQiOiJ0cmFzaCIsIngiOjExLjUsInkiOjEyLjUsInIiOjB9LHsiaWQiOiJhcWY1ZXpkZyIsInQiOiJ0cmFzaCIsIngiOjUsInkiOjE5LjUsInIiOjB9LHsiaWQiOiJjbnNpNzkxYSIsInQiOiJ0cmFzaCIsIngiOjExLjUsInkiOjE2LjUsInIiOjB9LHsiaWQiOiJmMnMxd29kOCIsInQiOiJ0cmFzaCIsIngiOjguNSwieSI6MjUsInIiOjB9LHsiaWQiOiJlczYyZ3lndiIsInQiOiJ0b2lsZXQiLCJ4Ijo5LCJ5IjoyNiwiciI6OTAsInciOjEsImgiOjEuMjV9LHsiaWQiOiJmOWFrM3prOCIsInQiOiJ3YXJkcm9iZSIsIngiOjAuNjI1LCJ5Ijo5Ljg3NSwiciI6OTAsInciOjUsImgiOjF9LHsiaWQiOiJ1NWlwZWI4ZyIsInQiOiJ2YW5pdHkiLCJ4IjoxMC4xMjUsInkiOjkuNzUsInIiOjI3MCwidyI6My41LCJoIjoxfSx7ImlkIjoiZzlraTF5cG0iLCJ0Ijoid2FyZHJvYmUiLCJ4IjoxMiwieSI6NCwiciI6OTAsInciOjIuNzUsImgiOjEuNX0seyJpZCI6IjZkY242em5yIiwidCI6IndhcmRyb2JlIiwieCI6MjQsInkiOjYuNSwiciI6MTgwLCJ3IjoyLjc1LCJoIjoxfSx7ImlkIjoiam14dDhpaHciLCJ0IjoiYXJtY2hhaXIiLCJ4IjoyNy41LCJ5Ijo1LjUsInIiOjE4MCwidyI6MiwiaCI6Mn0seyJpZCI6Im0weGNyM3k4IiwidCI6ImJvb2tzaGVsZiIsIngiOjIxLjUsInkiOjMuNSwiciI6MjcwfV0sInBpbnMiOlt7ImlkIjoibnc2dWNwNTYiLCJ4IjozLjI1LCJ5IjoxMi41LCJ0ZXh0IjoiR2l5c2lsZXJpIMOnYW1hxZ/EsXJhIGF5xLFyIHZlIGTDvHplbmxlIiwiZG9uZSI6ZmFsc2V9LHsiaWQiOiJ4eG9kYWRpcSIsIngiOjMuNzUsInkiOjE3LjI1LCJ0ZXh0IjoiS8O8dmV0aSBUZW1pemxlIiwiZG9uZSI6ZmFsc2V9LHsiaWQiOiJuZWo3MnpiaiIsIngiOjEwLjI1LCJ5IjoxNC43NSwiZG9uZSI6ZmFsc2UsInRleHQiOiLDh2FtYcWfxLFyIHnEsWthIiwiZGF0ZSI6bnVsbCwiZGF5cyI6bnVsbH0seyJpZCI6Ink0aGh2b3o1IiwieCI6MTYuNzUsInkiOjIzLjI1LCJkb25lIjpmYWxzZSwidGV4dCI6IkbEsXLEsW7EsSBUZW1pemxlIiwiZGF0ZSI6bnVsbCwiZGF5cyI6bnVsbH0seyJpZCI6IndtdnQ4czEzIiwieCI6MjYuNzUsInkiOjI0LjI1LCJkb25lIjpmYWxzZSwidGV4dCI6IkJ1eiBkb2xhYsSxbsSxIHRlbWl6bGUiLCJkYXRlIjpudWxsLCJkYXlzIjpudWxsfSx7ImlkIjoidDd5anI3bGEiLCJ4IjoyOS41LCJ5IjoxOS43NSwiZG9uZSI6ZmFsc2UsInRleHQiOiLDh8O2cGxlcmkgVG9wbGEgdmUgQXQiLCJkYXRlIjpudWxsLCJkYXlzIjpbMCwxLDIsMyw0LDUsNl0sInRpbWUiOiIxODowMCIsImRvbmVPbiI6bnVsbH1dLCJsb2NrZWQiOnRydWUsInpvb20iOjEsInBhbiI6eyJ4IjotMiwieSI6LTF9fSwiam91cm5hbCI6W119";
+  if(location.hash==="#ezgican"){let ok=false;try{ok=localStorage.getItem("gunumSeed")==="1"}catch(e){}
+    if(!ok){try{const s=unpackState(SEED);state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);state.wakeSaved=true;state.wake524=true;save();try{localStorage.setItem("gunumSeed","1")}catch(e){}
+      $("wakeIn").value=state.wake.time;$("wakeSh").value=state.wake.shower||"05:14";setCalmBtn();$("snd").innerHTML=state.sound?ic("bell")+"Ses açık":ic("belloff")+"Ses kapalı";setTimeout(()=>toast("Hoş geldin Ezgican, planın yüklendi ✓"),600)}catch(e){}}
+    history.replaceState(null,"",location.pathname+location.search+"#rutin")}}
+pruneExtra();renderChips();render();renderDate();setTimeout(autoEnd,1500);homeBind();addEventListener("hashchange",showPage);showPage();loadWx();setInterval(()=>{renderDate();loadWx()},30*6e4);
 const ro=new ResizeObserver(drawSky);ro.observe($("fig"));
 let lastDay=dateKey();
 function autoEnd(){
   const r=run();if(!r||r.autoEnd)return;
-  const ts=sorted(todayIdx()),e=ts.find(t=>t.mark==="end");if(!e||Date.now()<endMs(e))return;
+  const ts=sortedRun(todayIdx()),e=ts.find(t=>t.mark==="end");if(!e||Date.now()<endMs(e))return;
   r.autoEnd=true;const was=!!r.done[e.id],now=Date.now();let n=0;
   ts.forEach(t=>{if(t.end<=e.end&&!r.done[t.id]){r.done[t.id]=now;n++;
     if(t.pinId&&state.home){const pn=state.home.pins.find(x=>x.id===t.pinId);if(pn&&!pDone(pn))pToggle(pn)}}});
