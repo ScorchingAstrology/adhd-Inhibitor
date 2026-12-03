@@ -125,6 +125,7 @@ input[type=time]{width:auto;font-weight:700;font-variant-numeric:tabular-nums}
 .pv li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:baseline;font-size:15px}
 .pv s{color:var(--soft)}.pv b{font-family:Outfit,sans-serif;font-variant-numeric:tabular-nums}
 .pvd{font-weight:700;margin-top:10px}
+.wd{display:flex;gap:6px;flex-wrap:wrap}.wd button{min-width:46px;min-height:40px;border-radius:99px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.wd button[aria-pressed="true"]{background:var(--ink);color:var(--bg2);border-color:var(--ink)}
 .wake{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-weight:700;padding:10px 12px;border-radius:14px;background:var(--tint);margin-bottom:6px}
 .muted{color:var(--soft);font-size:14px}
 dialog{border:2px solid var(--line);border-radius:20px;background:var(--bg2);color:var(--ink);padding:22px;max-width:min(420px,92vw)}
@@ -236,6 +237,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
       <p class="muted">Adında “duş” geçen bir adım varsa, banyo ve mutfak tamamlanmadan sana nazikçe hatırlatır. “İş haftamı kur” duş sabahlarından önceki akşama temizliği koyar, sabah sadece hızlı bir kontrol kalır.</p>
       <div class="row">
         <div class="wake" style="flex-basis:100%"><label>Uyanma saatim <input type="time" id="wakeIn" aria-label="Uyanma saati"></label><label>Duş sabahları <input type="time" id="wakeSh" aria-label="Duş sabahı uyanma saati"></label><span class="muted">Pazar hariç</span></div>
+        <div class="wake" id="wdBox" style="flex-basis:100%"></div>
         <button class="btn main" id="weekBtn">İş haftamı kur…</button>
         <div class="row" style="flex-basis:100%;gap:6px"><span class="muted">Açılışı önizle:</span><button class="btn ghost" data-pv="kis">Kış</button><button class="btn ghost" data-pv="bahar">İlkbahar</button><button class="btn ghost" data-pv="yaz">Yaz</button><button class="btn ghost" data-pv="guz">Sonbahar</button><button class="btn ghost" id="pvOutro">Gün sonu</button></div>
         <button class="btn" id="copyPlan">Planı kopyala (takvim alarmı için)</button>
@@ -1116,7 +1118,7 @@ function drawSky(){
 }
 
 function renderChips(){$("chips").innerHTML=CHIPS.map(c=>`<button type="button" class="chip" data-chip="${esc(c)}">+ ${esc(c)}</button>`).join("")}
-function render(){renderTabs();renderNow();renderList();drawSky();renderSaved()}
+function render(){renderTabs();renderNow();renderList();drawSky();renderSaved();renderWorkDays()}
 
 function addTask(name,end){name=name.trim();if(!name||!end)return;state.days[sel].push({id:uid(),name,end});save();render()}
 
@@ -1237,7 +1239,7 @@ function weekDialog(){
     if(dlg.returnValue!=="ok")return;
     const ws=df.querySelector("#wS").value||"08:30",we=df.querySelector("#wE").value||"18:30",cm=Math.max(0,Math.min(180,parseInt(df.querySelector("#wC").value,10)||30));
     const sh=[...df.querySelectorAll("input[name=sd]:checked")].map(x=>+x.value);
-    state.work={start:ws,end:we,commute:cm,shower:sh};
+    state.work={...(state.work||{}),start:ws,end:we,commute:cm,shower:sh,days:[0,1,2,3,4]};
     buildWeek(ws,we,cm,sh);save();render();toast("İş haftan kuruldu. Duş sabahları: "+(sh.map(i=>DAYS[i]).join(", ")||"yok"));
   };
   dlg.returnValue="";dlg.showModal();
@@ -1269,6 +1271,15 @@ function buildWeek(ws,we,cm,sh){
     if(!state.days[d].some(t=>/banyo/i.test(t.name)))state.days[d].push(...cleanEve(19*60+30));
   }
 }
+const WMK=["start","lunch","lunchEnd","end"];
+const WDEF={start:["Mesai başı","08:30"],lunch:["Öğle arası","12:30"],lunchEnd:["Öğle arası sonu","13:30"],end:["Mesai sonu","18:30"]};
+function workDays(){const w=state.work=state.work||{start:"08:30",end:"18:30",commute:30,shower:[0,3]};if(!Array.isArray(w.days))w.days=[0,1,2,3,4,5,6].filter(d=>state.days[d].some(t=>WMK.includes(t.mark)));return w.days}
+function workTpl(){const w=state.work;w.tpl=w.tpl||{};WMK.forEach(m=>{if(w.tpl[m])return;for(const d of workDays()){const t=state.days[d].find(x=>x.mark===m);if(t){w.tpl[m]={name:t.name,end:t.end};break}}});return w.tpl}
+function renderWorkDays(){const b=$("wdBox");if(!b)return;const wd=workDays();b.innerHTML=`<span>Mesai günlerim</span><div class="wd">${SH.map((n,i)=>`<button type="button" data-wd="${i}" aria-pressed="${wd.includes(i)}" title="${DAYS[i]}">${n}</button>`).join("")}</div><span class="muted" style="font-weight:400;flex-basis:100%">Seçtiğin günlere mesai başı, öğle arası ve mesai sonu eklenir, seçmediklerinden kalkar. Diğer adımlarına dokunulmaz.</span>`}
+$("wdBox").addEventListener("click",e=>{const b=e.target.closest("[data-wd]");if(!b)return;const d=+b.dataset.wd,wd=workDays(),tpl=workTpl();
+  if(wd.includes(d)){const gone=state.days[d].filter(t=>WMK.includes(t.mark));gone.forEach(t=>{tpl[t.mark]={name:t.name,end:t.end}});state.work.days=wd.filter(x=>x!==d);state.days[d]=state.days[d].filter(t=>!WMK.includes(t.mark));save();render();
+    toast(DAYS[d]+" artık mesai günü değil"+(gone.length?", "+gone.length+" mesai adımı kalktı.":"."),()=>{state.days[d].push(...gone);state.work.days=[...workDays(),d].sort();save();render();toast("Geri getirildi")})}
+  else{let n=0;WMK.forEach(m=>{if(state.days[d].some(t=>t.mark===m))return;const tp=tpl[m]||{name:WDEF[m][0],end:m==="start"?state.work.start||WDEF[m][1]:m==="end"?state.work.end||WDEF[m][1]:WDEF[m][1]};state.days[d].push({id:uid(),name:tp.name,end:tp.end,mark:m});n++});state.work.days=[...wd,d].sort();save();render();toast(DAYS[d]+" mesai günü oldu"+(n?", "+n+" mesai adımı eklendi.":"."))}});
 const noWake=()=>!state.days.some(d=>d.some(t=>t.wake));
 if(noWake())applyWake();
 paintBg();{let pt=0;addEventListener("resize",()=>{clearTimeout(pt);pt=setTimeout(paintBg,250)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBg);new MutationObserver(paintBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}
