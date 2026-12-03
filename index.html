@@ -106,7 +106,9 @@ ol.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .tm{font:700 18px Outfit,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 input[type=text],input[type=time]{font:16px "Nunito Sans",sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 input[type=time]{width:auto;font-weight:700;font-variant-numeric:tabular-nums}
-.ed{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
+.no{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;margin-right:.45em;border-radius:99px;border:1.5px solid var(--line);font:700 12px/1 "Nunito Sans",sans-serif;color:var(--soft);vertical-align:.12em}
+.ed .no{margin:0}
+.ed{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
 .ed.fixed input[type=time]{border-color:var(--ink);background:var(--tint)}
 .mk{min-height:44px;font:600 13px "Nunito Sans",sans-serif;padding:0 4px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:128px}
 .mtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;border:1.5px solid var(--ink);font:700 11px "Nunito Sans",sans-serif;vertical-align:2px;text-decoration:none}
@@ -190,7 +192,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 .when.today{color:#e07b24}.when.late{color:var(--ink);font-style:italic}
 @media(max-width:820px){.hgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.task .acts{grid-column:2/-1}.zoom{position:static;justify-content:flex-end;margin:6px 6px 0;background:none}
-.ed{grid-template-columns:auto minmax(0,1fr) auto auto}.ed input[type=text]{grid-column:1/-1;order:-1}.mk{max-width:none}.ed{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.ed{grid-template-columns:auto auto minmax(0,1fr) auto auto}.ed input[type=text]{grid-column:1/-1;order:-1}.mk{max-width:none}.ed{padding-bottom:8px;border-bottom:1px solid var(--line)}
 .add{grid-template-columns:minmax(0,1fr) auto}.add input[type=text]{grid-column:1/-1;order:-1}
 .htools #savePlanBtn,.htools #editPlanBtn{margin-left:0}
 #plan{min-height:300px}}
@@ -863,12 +865,15 @@ let sel=todayIdx(),lastCur=null,audio=null,dbRef=null,saving=false,pending=false
 
 const EXT=()=>state.extra||(state.extra={});
 const dkFor=i=>{const n=new Date();n.setDate(n.getDate()+((i-todayIdx()+7)%7));return dateKey(n)};
-const sorted=i=>[...state.days[i],...(EXT()[dkFor(i)]||[])].sort((a,b)=>a.end.localeCompare(b.end));
+function orderList(arr){const has=arr.filter(t=>typeof t.ord==="number").sort((a,b)=>a.ord-b.ord),no=arr.filter(t=>typeof t.ord!=="number").sort((a,b)=>a.end.localeCompare(b.end));
+  no.forEach(t=>{let k=has.findIndex(x=>x.end>t.end);if(k<0)k=has.length;has.splice(k,0,t)});has.forEach((t,i)=>{t.ord=i});return has}
+const sorted=i=>orderList([...state.days[i],...(EXT()[dkFor(i)]||[])]);
+function shiftChain(ts,i,eff){const out=[];for(const x of ts.slice(i+1)){if(x.mark)break;if(eff&&eff(x)===false)continue;if(!x.wake)out.push(x)}return out}
 function sortedRun(i,withSkipped){const r=i===todayIdx()?run():null;let ts=sorted(i);if(!r)return ts;const ov=r.ov||{},sk=r.skip||{};
   const lt=r.later||{};
   const hd=r.hide||{};
   ts=ts.filter(t=>!hd[t.id]).map(t=>ov[t.id]?{...t,end:ov[t.id],_ov:t.end}:t).map(t=>lt[t.id]?{...t,_later:true}:t).filter(t=>withSkipped||(!sk[t.id]&&!lt[t.id]));
-  return ts.sort((a,b)=>(a._later?1:0)-(b._later?1:0)||a.end.localeCompare(b.end))}
+  return ts.sort((a,b)=>(a._later?1:0)-(b._later?1:0))}
 const run=()=>state.runs[dateKey()]||null;
 
 function save(){
@@ -986,8 +991,8 @@ function renderJournal(){
 let listEdit=false;
 const pastKey=i=>{if(i>=todayIdx())return null;const n=new Date();n.setDate(n.getDate()-(todayIdx()-i));return dateKey(n)};
 const histRun=i=>{const k=pastKey(i);return k&&state.runs[k]?{k,r:state.runs[k]}:null};
-function histList(i,H){const ov=H.r.ov||{},sk=H.r.skip||{};return state.days[i].map(t=>ov[t.id]?{...t,end:ov[t.id],_ov:t.end}:t).map(t=>sk[t.id]?{...t,_skip:true}:t).sort((a,b)=>a.end.localeCompare(b.end))}
-function edRow(t,inline){const tm=t._ov||t.end;return `<li class="ed${t.mark?" fixed":""}${inline?" editing":""}" data-row="${t.id}"><input type="time" value="${tm}" data-t="${t.id}"${t.mark?' title="Sabit saat: diğer adımlar kaysa da bu kaymaz"':""} aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"${t.once?' title="Ertelenen tek seferlik adım"':""}><select class="mk" data-mk="${t.id}" aria-label="Sabit saat işareti"><option value=""${!t.mark?" selected":""}>—</option>${Object.entries(MARKS).map(([k,v])=>`<option value="${k}"${t.mark===k?" selected":""}>${v}</option>`).join("")}</select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="pp rm" data-del="${t.id}" title="Planından kaldır">Kaldır</button>${inline?`<div class="edbar"><span class="muted">Burada değiştirdiğin saat ve ad haftalık planına kaydedilir.</span><button class="btn main" data-edok="1">Tamam</button></div>`:""}</li>`}
+function histList(i,H){const ov=H.r.ov||{},sk=H.r.skip||{};return orderList(state.days[i]).map(t=>ov[t.id]?{...t,end:ov[t.id],_ov:t.end}:t).map(t=>sk[t.id]?{...t,_skip:true}:t)}
+function edRow(t,inline){const tm=t._ov||t.end;return `<li class="ed${t.mark?" fixed":""}${inline?" editing":""}" data-row="${t.id}"><b class="no">${(t.ord??0)+1}</b><input type="time" value="${tm}" data-t="${t.id}"${t.mark?' title="Sabit saat: diğer adımlar kaysa da bu kaymaz"':""} aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"${t.once?' title="Ertelenen tek seferlik adım"':""}><select class="mk" data-mk="${t.id}" aria-label="Sabit saat işareti"><option value=""${!t.mark?" selected":""}>—</option>${Object.entries(MARKS).map(([k,v])=>`<option value="${k}"${t.mark===k?" selected":""}>${v}</option>`).join("")}</select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="pp rm" data-del="${t.id}" title="Planından kaldır">Kaldır</button>${inline?`<div class="edbar"><span class="muted">Burada değiştirdiğin saat ve ad haftalık planına kaydedilir.</span><button class="btn main" data-edok="1">Tamam</button></div>`:""}</li>`}
 let editId=null;
 let lpT=null;
 function openTimeEdit(id){const r=run();if(!r)return;const el=document.querySelector(`[data-lp="${id}"]`);if(!el)return;const t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!t)return;
@@ -1002,7 +1007,12 @@ document.addEventListener("pointerdown",e=>{if(!editId||dlg.open)return;if(e.tar
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-lpn]"))e.preventDefault()});
 document.addEventListener("dblclick",e=>{const el=e.target.closest&&e.target.closest("[data-lp]");if(el&&e.target.tagName!=="INPUT")openTimeEdit(el.dataset.lp)});
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-lp]"))e.preventDefault()});
-document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){const orig=(sorted(todayIdx()).find(x=>x.id===id)||{}).end;r.ov=r.ov||{};if(t.value===orig)delete r.ov[id];else r.ov[id]=t.value;if(r.later)delete r.later[id];lastCur=null;save();toast("Bugün için "+t.value+" olarak ayarlandı")}render()});
+document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){r.ov=r.ov||{};
+  const ts=sortedRun(todayIdx(),true),i=ts.findIndex(x=>x.id===id),k=ts[i];let n=0,d=0;
+  if(k&&!k._later&&!k.mark&&t.value!==k.end){d=toM(t.value)-toM(k.end);const sk=r.skip||{};
+    shiftChain(ts,i,x=>!(x._later||sk[x.id]||r.done[x.id])).forEach(x=>{const nv=fromM(toM(x.end)+d),base=x._ov||x.end;if(nv===base)delete r.ov[x.id];else r.ov[x.id]=nv;n++})}
+  const orig=k?(k._ov||k.end):null;if(t.value===orig)delete r.ov[id];else r.ov[id]=t.value;if(r.later)delete r.later[id];lastCur=null;save();
+  toast(n?"Bugün için "+t.value+". Sonraki "+n+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı, sıra aynı.":"Bugün için "+t.value+" olarak ayarlandı")}render()});
 document.addEventListener("keydown",e=>{const t=e.target;if(t.dataset&&t.dataset.ovt){if(e.key==="Enter"){e.preventDefault();t.blur()}if(e.key==="Escape"){t.value="";t.blur()}}});
 function renderList(){
   const H=!listEdit&&sel<todayIdx()?histRun(sel):null;
@@ -1010,7 +1020,7 @@ function renderList(){
     const d0=new Date(H.k+"T12:00");$("listTitle").textContent=DAYS[sel]+" · "+d0.getDate()+" "+AYLAR[d0.getMonth()]+" · "+dn+"/"+ts.length+" tamamlandı";
     const leb=$("listEditBtn");leb.hidden=false;leb.innerHTML=ic("edit")+"Planı düzenle";
     $("list").innerHTML=ts.map(t=>{const d=!!H.r.done[t.id],n=J.find(j=>j.stepId===t.id);
-      return `<li class="task hist${d?" done":""}${t._skip?" skipped":""}"><button class="chk" data-hdone="${t.id}" aria-label="${esc(t.name)} ${d?"tamamlanmadı yap":"tamamlandı yap"}"><span class="bx">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}${t._skip?`<span class="mtag">Ertelendi</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span></span>${n?`<span class="snote" style="cursor:default">${esc(n.text)}</span>`:""}</li>`}).join("");
+      return `<li class="task hist${d?" done":""}${t._skip?" skipped":""}"><button class="chk" data-hdone="${t.id}" aria-label="${esc(t.name)} ${d?"tamamlanmadı yap":"tamamlandı yap"}"><span class="bx">${d?SCRIB:""}</span></button><span class="nm"><b class="no">${(t.ord??0)+1}</b>${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}${t._skip?`<span class="mtag">Ertelendi</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span></span>${n?`<span class="snote" style="cursor:default">${esc(n.text)}</span>`:""}</li>`}).join("");
     return}
   const rr=sel===todayIdx()?run():null,r=listEdit?null:rr,ts=r?sortedRun(sel,true):sorted(sel),st=status(),now=Date.now();
   $("listTitle").textContent=DAYS[sel]+(rr?" · bugün":"");const leb=$("listEditBtn");leb.hidden=!(sel<todayIdx()&&histRun(sel))&&!listEdit;leb.innerHTML=listEdit?ic("cursor")+"Bitti":ic("edit")+"Düzenle";
@@ -1020,7 +1030,7 @@ function renderList(){
       if(t._later){const d=!!r.done[t.id];return `<li class="task later${d?" done":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}<span class="mtag">Ertelendi</span></span><input type="time" class="lt" data-lt="${t.id}" aria-label="Yeni saat" title="Saatini yaz"><span class="ltb"><button class="pp" data-ltom="${t.id}">Yarına</button><button class="pp" data-lundo="${t.id}">Geri al</button></span></li>`}
       if(sk)return `<li class="task skipped"><span class="chk"><span class="bx" style="opacity:.4"></span></span><span class="nm">${esc(t.name)}<span class="mtag">Yarına ertelendi</span></span><span class="tm">${t.end}</span><button class="pp" data-unskip="${t.id}" title="Ertelemeyi geri al">Geri al</button></li>`;
       const d=!!r.done[t.id],cur=st&&st.cur&&st.cur.t.id===t.id,late=!d&&endMs(t)<=now;
-      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}" data-row="${t.id}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm" data-lpn="${t.id}" title="Düzenlemek için basılı tut">${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}</span><span class="tm" data-lp="${t.id}" title="Saati değiştirmek için basılı tut">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span class="acts">${d?"":`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}<button class="pp rm" data-rm="${t.id}" aria-label="${esc(t.name)} kaldır">Kaldır</button></span>${d?noteRow(t):""}</li>`}
+      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}" data-row="${t.id}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm" data-lpn="${t.id}" title="Düzenlemek için basılı tut"><b class="no">${(t.ord??0)+1}</b>${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}</span><span class="tm" data-lp="${t.id}" title="Saati değiştirmek için basılı tut">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span class="acts">${d?"":`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}<button class="pp rm" data-rm="${t.id}" aria-label="${esc(t.name)} kaldır">Kaldır</button></span>${d?noteRow(t):""}</li>`}
     return edRow(t);
   }).join("");
 }
@@ -1181,9 +1191,9 @@ function commitTime(t){
   if(t.value===k.end)return;
   const d=toM(t.value)-toM(k.end);
   if(k.mark){k.end=t.value;save();render();toast((MARKS[k.mark]||"Sabit adım")+" "+t.value+" olarak ayarlandı. Sabit saat, diğer adımlar kaymadı.");return}
-  const after=ts.slice(i+1).filter(x=>!x.mark&&!x.wake);
+  const after=shiftChain(ts,i);
   k.end=t.value;after.forEach(x=>{x.end=fromM(toM(x.end)+d)});save();render();
-  toast(after.length?"Sonraki "+after.length+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı ✓ Mesai saatleri sabit kaldı.":"Saat güncellendi ✓");
+  toast(after.length?"Sonraki "+after.length+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı. Sıra aynı, sabit saatler yerinde.":"Saat güncellendi. Sıra aynı kaldı.");
 }
 document.addEventListener("focusout",e=>{const t=e.target;if(t.dataset&&t.dataset.t)commitTime(t)});
 document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.lt)return;const r=run();if(r&&/^\d{2}:\d{2}$/.test(t.value)){const id=t.dataset.lt;r.ov=r.ov||{};r.ov[id]=t.value;if(r.later)delete r.later[id];lastCur=null;save();render();toast("Saati "+t.value+" olarak ayarlandı")}});
