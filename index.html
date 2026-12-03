@@ -108,6 +108,9 @@ input[type=text],input[type=time]{font:16px "Nunito Sans",sans-serif;min-height:
 input[type=time]{width:auto;font-weight:700;font-variant-numeric:tabular-nums}
 .no{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;margin-right:.45em;border-radius:99px;border:1.5px solid var(--line);font:700 12px/1 "Nunito Sans",sans-serif;color:var(--soft);vertical-align:.12em}
 .ed .no{margin:0}
+.task.plan .chk{cursor:default}.task.plan .bx{opacity:.55}
+.clrday{list-style:none;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);text-align:right}
+.tundo{margin-left:10px;background:none;border:1.5px solid currentColor;color:inherit;border-radius:99px;padding:4px 12px;font:inherit;font-weight:700;cursor:pointer}
 .ed{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
 .ed.fixed input[type=time]{border-color:var(--ink);background:var(--tint)}
 .mk{min-height:44px;font:600 13px "Nunito Sans",sans-serif;padding:0 4px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:128px}
@@ -129,7 +132,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:14px 0}
 .days label{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg2);padding:14px 20px;border-radius:14px;font-weight:700;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
-.toast.on{opacity:1}
+.toast.on{opacity:1}.toast.on .tundo{pointer-events:auto}
 .intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:24px;overflow:hidden;background:#fbf3e6;opacity:0;transition:opacity 1s ease}
 .intro.on{opacity:1}.intro[hidden]{display:none}
 .intro canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -892,7 +895,7 @@ async function flush(){
 }
 function prune(){const lim=Date.now()-14*864e5;for(const k in state.runs){if(new Date(k).getTime()<lim)delete state.runs[k]}}
 
-function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),5000)}
+function toast(msg,undo){const t=$("toast");t.textContent=msg;if(typeof undo==="function"){const u=document.createElement("button");u.className="tundo";u.textContent="Geri al";u.onclick=()=>{undo();t.classList.remove("on")};t.append(" ",u)}t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),undo?10000:5000)}
 function buzz(){try{if(navigator.vibrate)navigator.vibrate([500,200,500,200,800])}catch(e){}}
 function alertStep(){chime();setTimeout(chime,1700);setTimeout(chime,3400);buzz();flash()}
 function flash(){const f=document.body;f.style.transition="background .4s";f.style.background="var(--lav)";setTimeout(()=>{f.style.background=""},700)}
@@ -1023,7 +1026,7 @@ function renderList(){
       return `<li class="task hist${d?" done":""}${t._skip?" skipped":""}"><button class="chk" data-hdone="${t.id}" aria-label="${esc(t.name)} ${d?"tamamlanmadı yap":"tamamlandı yap"}"><span class="bx">${d?SCRIB:""}</span></button><span class="nm"><b class="no">${(t.ord??0)+1}</b>${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}${t._skip?`<span class="mtag">Ertelendi</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span></span>${n?`<span class="snote" style="cursor:default">${esc(n.text)}</span>`:""}</li>`}).join("");
     return}
   const rr=sel===todayIdx()?run():null,r=listEdit?null:rr,ts=r?sortedRun(sel,true):sorted(sel),st=status(),now=Date.now();
-  $("listTitle").textContent=DAYS[sel]+(rr?" · bugün":"");const leb=$("listEditBtn");leb.hidden=!(sel<todayIdx()&&histRun(sel))&&!listEdit;leb.innerHTML=listEdit?ic("cursor")+"Bitti":ic("edit")+"Düzenle";
+  $("listTitle").textContent=DAYS[sel]+(rr?" · bugün":"");const leb=$("listEditBtn");const view=!listEdit&&!r;leb.hidden=!listEdit&&!(view&&ts.length);leb.innerHTML=listEdit?ic("cursor")+"Bitti":ic("edit")+"Düzenle";
   if(!ts.length){$("list").innerHTML=`<li class="empty">Bu gün boş. Saatini ve ilk adımını yazıp ekle.</li>`;return}
   $("list").innerHTML=ts.map(t=>{
     if(r){if(editId===t.id)return edRow(t,true);const sk=r.skip&&r.skip[t.id];
@@ -1031,8 +1034,9 @@ function renderList(){
       if(sk)return `<li class="task skipped"><span class="chk"><span class="bx" style="opacity:.4"></span></span><span class="nm">${esc(t.name)}<span class="mtag">Yarına ertelendi</span></span><span class="tm">${t.end}</span><button class="pp" data-unskip="${t.id}" title="Ertelemeyi geri al">Geri al</button></li>`;
       const d=!!r.done[t.id],cur=st&&st.cur&&st.cur.t.id===t.id,late=!d&&endMs(t)<=now;
       return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}" data-row="${t.id}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm" data-lpn="${t.id}" title="Düzenlemek için basılı tut"><b class="no">${(t.ord??0)+1}</b>${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}</span><span class="tm" data-lp="${t.id}" title="Saati değiştirmek için basılı tut">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span class="acts">${d?"":`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}<button class="pp rm" data-rm="${t.id}" aria-label="${esc(t.name)} kaldır">Kaldır</button></span>${d?noteRow(t):""}</li>`}
-    return edRow(t);
-  }).join("");
+    if(view&&editId!==t.id)return `<li class="task plan" data-row="${t.id}"><span class="chk" aria-hidden="true"><span class="bx"></span></span><span class="nm" data-lpn="${t.id}" title="Düzenlemek için basılı tut"><b class="no">${(t.ord??0)+1}</b>${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}</span><span class="tm">${t.end}</span><span class="acts"><button class="pp rm" data-del="${t.id}" aria-label="${esc(t.name)} kaldır">Kaldır</button></span></li>`;
+    return edRow(t,view);
+  }).join("")+(listEdit&&!rr?`<li class="clrday"><button class="pp rm" id="clearDay">${DAYS[sel]} gününü tamamen temizle</button></li>`:"");
 }
 
 function vgSun(x,y){
@@ -1162,6 +1166,7 @@ document.addEventListener("click",e=>{
   if(b.id==="sampleBtn"){SAMPLE.forEach(([end,name])=>state.days[sel].push({id:uid(),name,end}));save();render();return}
   if(b.id==="clearBtn"){if(!state.days[sel].length)return;askConfirm(DAYS[sel]+" günündeki tüm adımlar silinsin mi?",()=>{state.days[sel]=[];save();render()});return}
   if(b.id==="copyBtn"){copyDialog();return}
+  if(b.id==="clearDay"){const n=sorted(sel).length;askConfirm("Emin misin reis? "+DAYS[sel]+" günündeki "+n+" adımın hepsi silinecek, uyanma ve mesai adımları dahil.",()=>{const bk={d:state.days[sel],e:EXT()[dkFor(sel)],i:sel};state.days[sel]=[];delete EXT()[dkFor(sel)];editId=null;listEdit=false;save();render();toast(DAYS[bk.i]+" temizlendi.",()=>{state.days[bk.i]=bk.d;if(bk.e)EXT()[dkFor(bk.i)]=bk.e;save();render();toast("Geri getirildi")})});return}
   if(b.id==="listEditBtn"){listEdit=!listEdit;renderList();if(listEdit)toast("Adımları düzenleyebilir ya da × ile silebilirsin");return}
   if(b.id==="saveDayBtn"||b.id==="saveDayBtn2"){saveDayDialog(b.id==="saveDayBtn2"?todayIdx():sel);return}
   if(b.dataset.sapply){const s=SAV().find(x=>x.id===b.dataset.sapply);if(s)applySavedDialog(s);return}
