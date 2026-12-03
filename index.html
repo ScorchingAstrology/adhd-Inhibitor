@@ -1009,8 +1009,8 @@ document.addEventListener("dblclick",e=>{const el=e.target.closest&&e.target.clo
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-lp]"))e.preventDefault()});
 document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){r.ov=r.ov||{};
   const ts=sortedRun(todayIdx(),true),i=ts.findIndex(x=>x.id===id),k=ts[i];let n=0,d=0;
-  if(k&&!k._later&&!k.mark&&t.value!==k.end){d=toM(t.value)-toM(k.end);const sk=r.skip||{};
-    shiftChain(ts,i,x=>!(x._later||sk[x.id]||r.done[x.id])).forEach(x=>{const nv=fromM(toM(x.end)+d),base=x._ov||x.end;if(nv===base)delete r.ov[x.id];else r.ov[x.id]=nv;n++})}
+  if(k&&!k._later&&!k.mark){const dE=toM(t.value)-toM(k.end),dB=toM(t.value)-toM(k._ov||k.end);d=dB||dE;const sk=r.skip||{};
+    shiftChain(ts,i,x=>!(x._later||sk[x.id])).forEach(x=>{const base=x._ov||x.end,nv=fromM(toM(x.end)+(x._ov?dE:dB));if(nv===x.end)return;if(nv===base)delete r.ov[x.id];else r.ov[x.id]=nv;n++})}
   const orig=k?(k._ov||k.end):null;if(t.value===orig)delete r.ov[id];else r.ov[id]=t.value;if(r.later)delete r.later[id];lastCur=null;save();
   toast(n?"Bugün için "+t.value+". Sonraki "+n+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı, sıra aynı.":"Bugün için "+t.value+" olarak ayarlandı")}render()});
 document.addEventListener("keydown",e=>{const t=e.target;if(t.dataset&&t.dataset.ovt){if(e.key==="Enter"){e.preventDefault();t.blur()}if(e.key==="Escape"){t.value="";t.blur()}}});
