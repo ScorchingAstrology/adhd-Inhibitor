@@ -72,9 +72,16 @@ ol.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .task.cur{border-color:var(--ink);background:var(--tint)}
 .task.done .nm{text-decoration:line-through;color:var(--soft)}
 .task.later{border:1.5px dashed var(--line)}.task.later .lt{width:auto;min-height:36px;padding:4px 6px;font-size:14px}.ltb{grid-column:2/-1;display:flex;gap:6px;justify-content:flex-end}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.pp.rm{color:#b4541a;border-color:color-mix(in srgb,#e07b24 45%,var(--line))}
+.task .nm[data-lpn]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;border-radius:8px}.task .nm.lping{background:var(--tint)}
+.ed.editing{grid-column:1/-1;padding:10px;border:2px solid #e07b24;border-radius:14px;background:var(--bg2);box-shadow:0 6px 18px rgba(224,123,36,.15)}
+.edbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:6px}
+.tab.past{border-color:#e07b24;color:#b4541a}.tab.past small{color:#c2713a}.tab.past.on{background:#e07b24;border-color:#e07b24;color:#fff}.tab.past.on small{color:#fff}
 .pp{min-height:36px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg2);color:var(--soft);font:700 13px "Nunito Sans",sans-serif}
 .pp:hover{color:var(--ink);border-color:var(--ink)}
 .task.skipped .nm,.task.skipped .tm{color:var(--soft)}
+.task .tm[data-lp]{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;padding:2px 4px}.task .tm.lping{background:var(--tint);outline:2px solid #e07b24}
 .tm .was{display:block;font-size:11px;font-weight:600;color:var(--soft);text-decoration:line-through;text-align:right}
 .addnote,.snote{grid-column:2/-1;justify-self:start;display:inline-flex;align-items:center;background:none;border:0;padding:2px 0 6px;min-height:32px;color:var(--soft);font:600 14px "Nunito Sans",sans-serif;text-align:start;cursor:pointer}
 .addnote:hover{color:var(--ink)}
@@ -162,6 +169,8 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 @media(prefers-reduced-motion:reduce){.bubble{animation:none}}
 .zoom{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--bg2) 85%,transparent);border-radius:12px;padding:2px;font-weight:700;font-size:13px}.zoom .btn{min-height:36px;min-width:36px;padding:0;font-size:20px}.zoom .ic{margin:0;width:18px;height:18px}.zoom .btn[aria-pressed=true]{background:var(--ink);color:var(--bg2)}
 #plan.panning{cursor:grab}
+.zoom .btn.dim{opacity:.35}
+#lockBtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 #plan{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #plan text{font:600 13px "Nunito Sans",sans-serif;fill:var(--ink);pointer-events:none}
 #plan .rl{font:700 14px "Nunito Sans",sans-serif;stroke:var(--bg2);stroke-width:5px;stroke-linejoin:round;paint-order:stroke}
@@ -180,7 +189,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 .when{display:block;font-size:13px;color:var(--soft);font-weight:600;text-decoration:none}
 .when.today{color:#e07b24}.when.late{color:var(--ink);font-style:italic}
 @media(max-width:820px){.hgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.zoom{position:static;justify-content:flex-end;margin:6px 6px 0;background:none}
+@media(max-width:600px){.task .acts{grid-column:2/-1}.zoom{position:static;justify-content:flex-end;margin:6px 6px 0;background:none}
 .ed{grid-template-columns:auto minmax(0,1fr) auto auto}.ed input[type=text]{grid-column:1/-1;order:-1}.mk{max-width:none}.ed{padding-bottom:8px;border-bottom:1px solid var(--line)}
 .add{grid-template-columns:minmax(0,1fr) auto}.add input[type=text]{grid-column:1/-1;order:-1}
 .htools #savePlanBtn,.htools #editPlanBtn{margin-left:0}
@@ -207,7 +216,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
   <div class="grid">
     <section class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h3 id="listTitle" style="margin:0">Plan</h3><button class="btn" id="listEditBtn" hidden>Düzenle</button></div>
-      <p class="muted" style="margin:-6px 0 12px">Bir adımın saatini değiştirip kutudan çıkınca (ya da Enter’a basınca) ondan sonraki adımlar da aynı kadar kayar.</p>
+      <p class="muted" style="margin:-6px 0 12px">Planı düzenlerken bir saati değiştirince sonraki adımlar da kayar. Gün içinde bir adımın saatine basılı tutarak sadece bugün için değiştirebilirsin.</p>
       <ol class="tasks" id="list"></ol>
       <form class="add" id="addForm">
         <input type="time" id="addTime" value="09:00" aria-label="Bitiş saati" required>
@@ -258,7 +267,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
       <div class="palette" id="palette" hidden></div>
       <div class="selbar" id="selbar" hidden></div>
       <div class="hgrid">
-        <div class="planbox"><div class="zoom"><button type="button" class="btn" data-zoom="1" aria-label="Uzaklaştır">−</button><span id="zLbl">100%</span><button type="button" class="btn" data-zoom="-1" aria-label="Yakınlaştır">+</button><button type="button" class="btn" id="panBtn" aria-pressed="false" title="Kaydırma modu" aria-label="Kaydırma modu"><i data-ic="move"></i></button><button type="button" class="btn" id="centerBtn" title="Ortala" aria-label="Planı ortala"><i data-ic="target"></i></button></div><svg id="plan" viewBox="0 0 800 560" role="img" aria-label="Ev planı"></svg><div class="bubble" id="bubble" hidden><div class="bb-body" id="bbBody"></div><i class="t1"></i><i class="t2"></i></div></div>
+        <div class="planbox"><div class="zoom"><button type="button" class="btn" data-zoom="1" aria-label="Uzaklaştır">−</button><span id="zLbl">100%</span><button type="button" class="btn" data-zoom="-1" aria-label="Yakınlaştır">+</button><button type="button" class="btn" id="panBtn" aria-pressed="false" title="Kaydırma modu" aria-label="Kaydırma modu"><i data-ic="move"></i></button><button type="button" class="btn" id="centerBtn" title="Sığdır ve ortala" aria-label="Planı sığdır ve ortala"><i data-ic="target"></i></button><button type="button" class="btn" id="lockBtn" aria-pressed="false" title="Görünümü sabitle" aria-label="Görünümü sabitle"><i data-ic="vlock"></i></button></div><svg id="plan" viewBox="0 0 800 560" role="img" aria-label="Ev planı"></svg><div class="bubble" id="bubble" hidden><div class="bb-body" id="bbBody"></div><i class="t1"></i><i class="t2"></i></div></div>
         <aside class="pins">
           <h3>Evde yapılacaklar</h3>
           <p class="muted" style="margin-top:-6px">Plan üzerinde yeri olan notların, odaya göre gruplanır. Yazıya iki kez dokunarak ya da kalem düğmesiyle düzenleyebilirsin.</p>
@@ -352,7 +361,7 @@ function cityDialog(){
 const U=20,GW=40,GH=28;
 const FURN={bed:["Yatak",4,5],wardrobe:["Dolap",4,1.5],sofa:["Kanepe",5,2],table:["Masa",3,2],desk:["Çalışma masası",3,1.5],chair:["Sandalye",1.2,1.2],sink:["Lavabo",1.6,1.2],toilet:["Klozet",1.3,1.9],shower:["Duş",2.2,2.2],tub:["Küvet",2,4],stove:["Ocak",2,2],fridge:["Buzdolabı",1.8,1.8],counter:["Tezgâh",4,1.3],washer:["Çamaşır mak.",1.8,1.8],door:["Kapı",2,2],window:["Pencere",3,.5],plant:["Bitki",1.2,1.2],nightstand:["Komidin",1.3,1.3],basket:["Çamaşır sepeti",1.3,1.3],armchair:["Koltuk",2,2],pouf:["Puf",1.2,1.2],tv:["TV ünitesi",4,1],bookshelf:["Kitaplık",3,1],shoe:["Ayakkabılık",2.5,1],vanity:["Makyaj masası",3,1.3],rug:["Halı",4,3],lamp:["Lambader",1,1],dishwasher:["Bulaşık mak.",1.8,1.8],trash:["Çöp kovası",1,1],dryrack:["Kurutmalık",3,1.5],iron:["Ütü masası",3.5,1],coffee:["Kahve masası",2.5,1.5],xmas:["Yılbaşı ağacı",2,2]};
 let hMode="sel",hType="bed",hSel=null,drag=null;
-const ZL=[.5,.75,1,1.25,1.5];const zf=()=>ZL.includes(H_().zoom)?H_().zoom:(innerWidth<600?.5:1);const VW=()=>Math.round(GW*zf()),VH=()=>Math.round(GH*zf());let panMode=false;const PAN=()=>{const hm=H_();if(!hm.pan)hm.pan={x:0,y:0};return hm.pan};
+const ZMIN=.15,ZMAX=2.5;const zc=v=>Math.max(ZMIN,Math.min(ZMAX,v));const zf=()=>{const z=+H_().zoom;return z>0?zc(z):(innerWidth<600?.5:1)};const VW=()=>GW*zf(),VH=()=>GH*zf();const vLock=()=>!!H_().viewLock;function zoomAt(nz,cx,cy){const hm=H_(),pn=PAN(),oz=zf();if(cx==null){cx=pn.x+VW()/2;cy=pn.y+VH()/2}nz=zc(nz);const k=nz/oz;pn.x=cx-(cx-pn.x)*k;pn.y=cy-(cy-pn.y)*k;hm.zoom=nz;renderPlan()}function fitPlan(){const hm=H_(),pn=PAN(),bx=[];hm.rooms.forEach(r=>bx.push([r.x,r.y,r.x+r.w,r.y+r.h]));hm.items.forEach(o=>{const f=FURN[o.t]||["",2,2];bx.push([o.x,o.y,o.x+(o.w||f[1]),o.y+(o.h||f[2])])});hm.pins.forEach(q=>bx.push([q.x-.5,q.y-1,q.x+.5,q.y+.3]));if(!bx.length){hm.zoom=1;pn.x=0;pn.y=0;return}const x0=Math.min(...bx.map(b=>b[0])),y0=Math.min(...bx.map(b=>b[1])),x1=Math.max(...bx.map(b=>b[2])),y1=Math.max(...bx.map(b=>b[3]));const z=zc(Math.max((x1-x0)/GW,(y1-y0)/GH)*1.08);hm.zoom=z;pn.x=(x0+x1)/2-GW*z/2;pn.y=(y0+y1)/2-GH*z/2}let panMode=false;const PAN=()=>{const hm=H_();if(!hm.pan)hm.pan={x:0,y:0};return hm.pan};
 const H_=()=>{if(!state.home)state.home={rooms:[],items:[],pins:[]};return state.home};
 function furn(t,w,h){const W=w*U,Hh=h*U,r=(x,y,a,b,c="fu",rx=2)=>`<rect class="${c}" x="${x}" y="${y}" width="${a}" height="${b}" rx="${rx}"/>`,l=(x1,y1,x2,y2)=>`<path class="fl" d="M${x1} ${y1}L${x2} ${y2}"/>`,c=(x,y,R,k="fl")=>`<circle class="${k}" cx="${x}" cy="${y}" r="${R}"/>`;
   switch(t){
@@ -423,7 +432,7 @@ function pinTap(pn){
   lastTap={id:pn.id,t:now};showBubble(pn,"tap");
 }
 function renderPlan(){
-  const S=$("plan");if(!S)return;const hm=H_();let g="";const vw=VW(),vh=VH(),pn0=PAN(),px=pn0.x,py=pn0.y;S.setAttribute("viewBox",`${px*U} ${py*U} ${vw*U} ${vh*U}`);S.classList.toggle("panning",panMode);$("zLbl").textContent=Math.round(100/zf())+"%";
+  const S=$("plan");if(!S)return;const hm=H_();let g="";const vw=VW(),vh=VH(),pn0=PAN(),px=pn0.x,py=pn0.y;S.setAttribute("viewBox",`${px*U} ${py*U} ${vw*U} ${vh*U}`);S.classList.toggle("panning",panMode);$("zLbl").textContent=Math.round(100/zf())+"%";{const lb=$("lockBtn");if(lb){const L=vLock();lb.setAttribute("aria-pressed",L);lb.title=L?"Görünüm sabit (aç)":"Görünümü sabitle";lb.innerHTML=ic(L?"vlock":"vunlock");document.querySelectorAll(".zoom [data-zoom],#panBtn,#centerBtn").forEach(x=>x.classList.toggle("dim",L))}}
   for(let x=Math.floor(px);x<=Math.ceil(px+vw);x++)for(let y=Math.floor(py);y<=Math.ceil(py+vh);y++)g+=`<circle cx="${x*U}" cy="${y*U}" r="1" fill="var(--line)"/>`;
   let out=`<rect x="${px*U}" y="${py*U}" width="${vw*U}" height="${vh*U}" fill="transparent" data-k="bg"/>`+g;
   hm.rooms.forEach(r=>{const sel=hSel&&hSel.k==="room"&&hSel.id===r.id;
@@ -533,13 +542,14 @@ function samplePlan(){
   hSel=null;save();showPhase();renderPlan();
 }
 function homeBind(){
-  const S=$("plan");
+  const S=$("plan");const tp=new Map();let pinch=null;
   document.addEventListener("pointerdown",e=>{if(!bub)return;if(e.target.closest("#bubble")||e.target.closest("#plan"))return;closeBubble()},true);
   S.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!H_().locked||drag)return;const g=e.target.closest('[data-k="pin"]');if(!g)return;if(bub&&bub.mode!=="hover")return;const pn=H_().pins.find(x=>x.id===g.dataset.id);if(pn)showBubble(pn,"hover")});
   S.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse"||!bub||bub.mode!=="hover")return;const g=e.target.closest('[data-k="pin"]');if(!g||(e.relatedTarget&&g.contains(e.relatedTarget)))return;bub=null;$("bubble").hidden=true});
   S.addEventListener("pointerdown",e=>{
+    if(pinch||tp.size>1)return;
     const P=svgPt(e),t=e.target.closest("[data-k]"),k=t&&t.dataset.k,id=t&&t.dataset.id,hm=H_();
-    const startPan=tap=>{drag={k:"pan",sx:e.clientX,sy:e.clientY,p0:{...PAN()},P0:P,tap,moved:false};S.setPointerCapture(e.pointerId)};
+    const startPan=tap=>{if(vLock()){drag={k:"pan",sx:e.clientX,sy:e.clientY,p0:{...PAN()},P0:P,tap,moved:false,fixed:true};return}drag={k:"pan",sx:e.clientX,sy:e.clientY,p0:{...PAN()},P0:P,tap,moved:false};S.setPointerCapture(e.pointerId)};
     if(panMode&&k!=="rs"){startPan(false);return}
     if(hm.locked){
       if(bub&&k!=="pin"){if(bub.mode==="hover"){bub=null;$("bubble").hidden=true}else{closeBubble();return}}
@@ -556,12 +566,12 @@ function homeBind(){
     hSel={k,id};drag={k,o,dx:P.x-o.x,dy:P.y-o.y,moved:false};S.setPointerCapture(e.pointerId);renderPlan();
   });
   S.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(drag.k==="pan"){const sc=VW()*U/S.clientWidth/U,dx=(e.clientX-drag.sx)*sc,dy=(e.clientY-drag.sy)*sc;
+    if(pinch||!drag)return;
+    if(drag.k==="pan"){if(drag.fixed){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>=6)drag.moved=true;return}const sc=VW()*U/S.clientWidth/U,dx=(e.clientX-drag.sx)*sc,dy=(e.clientY-drag.sy)*sc;
       if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;drag.moved=true;
-      const pn=PAN();pn.x=Math.max(-GW,Math.min(GW,drag.p0.x-dx));pn.y=Math.max(-GH,Math.min(GH,drag.p0.y-dy));renderPlan();return}
+      const pn=PAN();pn.x=Math.max(-2*GW,Math.min(2*GW,drag.p0.x-dx));pn.y=Math.max(-2*GH,Math.min(2*GH,drag.p0.y-dy));renderPlan();return}
     const P=svgPt(e);
-    if(drag.k==="new"){drag.x1=snap(Math.max(0,Math.min(VW(),P.x)));drag.y1=snap(Math.max(0,Math.min(VH(),P.y)));renderPlan();return}
+    if(drag.k==="new"){drag.x1=snap(P.x);drag.y1=snap(P.y);renderPlan();return}
     if(drag.k==="is"){const o=drag.o,a=-(o.r||0)*Math.PI/180,dx=P.x-drag.cx,dy=P.y-drag.cy,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);
       const w=Math.max(.5,snap(2*Math.abs(lx),.25)),hh=Math.max(.5,snap(2*Math.abs(ly),.25));if(w!==o.w||hh!==o.h){o.w=w;o.h=hh;o.x=drag.cx-w/2;o.y=drag.cy-hh/2;renderPlan()}return}
     if(drag.k==="rs"){drag.o.w=Math.max(2,snap(P.x-drag.o.x));drag.o.h=Math.max(2,snap(P.y-drag.o.y));renderPlan();return}
@@ -571,7 +581,7 @@ function homeBind(){
   const end=()=>{
     if(!drag)return;const d=drag;drag=null;
     if(d.k==="pan"){
-      if(d.moved){save();return}
+      if(d.moved){if(!d.fixed)save();return}
       if(!d.tap)return;
       const hm=H_();
       if(hm.locked){const x=Math.round(d.P0.x*4)/4,y=Math.round(d.P0.y*4)/4,r=roomAt(x,y);
@@ -586,11 +596,19 @@ function homeBind(){
     if(d.moved||d.k==="rs"||d.k==="is")save();
   };
   S.addEventListener("pointerup",end);S.addEventListener("pointercancel",end);
+  const pc=()=>{const a=[...tp.values()];return{d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
+  S.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tp.size===2&&!vLock()){if(drag&&drag.k==="new")renderPlan();drag=null;const c=pc();pinch={d:c.d,z:zf(),p:svgPt({clientX:c.x,clientY:c.y})};e.stopImmediatePropagation()}},true);
+  S.addEventListener("pointermove",e=>{if(!tp.has(e.pointerId))return;tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!pinch||tp.size<2)return;e.stopImmediatePropagation();const c=pc();if(c.d<10)return;const hm=H_(),pn=PAN(),nz=zc(pinch.z*pinch.d/c.d),r=S.getBoundingClientRect();hm.zoom=nz;const vw=GW*nz*U,sc=vw/r.width;pn.x=pinch.p.x-(c.x-r.left)*sc/U;pn.y=pinch.p.y-(c.y-r.top)*sc/U;renderPlan()},true);
+  S.addEventListener("touchstart",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});S.addEventListener("gesturestart",e=>e.preventDefault());
+  const tpEnd=e=>{if(!tp.delete(e.pointerId))return;if(pinch&&tp.size<2){pinch=null;drag=null;save()}};
+  S.addEventListener("pointerup",tpEnd,true);S.addEventListener("pointercancel",tpEnd,true);
+  S.addEventListener("wheel",e=>{if(vLock())return;e.preventDefault();const P=svgPt(e),f=Math.exp(e.deltaY*(e.ctrlKey?.01:.002));zoomAt(zf()*f,P.x,P.y);clearTimeout(S._wt);S._wt=setTimeout(save,300)},{passive:false});
   $("pgHome").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;const hm=H_();
-    if(b.dataset.zoom){const pn=PAN(),cx=pn.x+VW()/2,cy=pn.y+VH()/2,i=Math.max(0,Math.min(ZL.length-1,ZL.indexOf(zf())+ +b.dataset.zoom));hm.zoom=ZL[i];pn.x=Math.round((cx-VW()/2)*2)/2;pn.y=Math.round((cy-VH()/2)*2)/2;save();renderPlan();return}
-    if(b.id==="panBtn"){panMode=!panMode;b.setAttribute("aria-pressed",panMode);renderPlan();toast(panMode?"Kaydırma modu açık: planı sürükleyerek gez.":"Kaydırma modu kapandı.");return}
-    if(b.id==="centerBtn"){const pn=PAN();const rs=hm.rooms;if(rs.length){const x0=Math.min(...rs.map(r=>r.x)),y0=Math.min(...rs.map(r=>r.y)),x1=Math.max(...rs.map(r=>r.x+r.w)),y1=Math.max(...rs.map(r=>r.y+r.h));pn.x=Math.round(((x0+x1)/2-VW()/2)*2)/2;pn.y=Math.round(((y0+y1)/2-VH()/2)*2)/2}else{pn.x=0;pn.y=0}save();renderPlan();return}
+    if(b.dataset.zoom){if(vLock()){toast("Görünüm sabit. Değiştirmek için kilidi aç.");return}zoomAt(zf()*(+b.dataset.zoom>0?1.25:.8));save();return}
+    if(b.id==="lockBtn"){hm.viewLock=!hm.viewLock;if(hm.viewLock&&panMode){panMode=false;$("panBtn").setAttribute("aria-pressed","false")}save();renderPlan();toast(hm.viewLock?"Görünüm sabitlendi. Yakınlık ve konum artık kaymaz.":"Görünüm kilidi açıldı.");return}
+    if(b.id==="panBtn"){if(vLock()){toast("Görünüm sabit. Değiştirmek için kilidi aç.");return}panMode=!panMode;b.setAttribute("aria-pressed",panMode);renderPlan();toast(panMode?"Kaydırma modu açık: planı sürükleyerek gez.":"Kaydırma modu kapandı.");return}
+    if(b.id==="centerBtn"){if(vLock()){toast("Görünüm sabit. Değiştirmek için kilidi aç.");return}fitPlan();save();renderPlan();return}
     if(b.dataset.mode){setMode(b.dataset.mode);return}
     if(b.dataset.ft){hType=b.dataset.ft;renderPalette();return}
     if(b.dataset.tp){const pn=hm.pins.find(x=>x.id===b.dataset.tp);if(pn)toPlanDialog(pn);return}
@@ -645,7 +663,7 @@ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 
 rotate:'<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
 front:'<path d="M5 3.5h14M12 21V8M7 12l5-5 5 5"/>',
 back:'<path d="M5 20.5h14M12 3v13M7 12l5 5 5-5"/>',
-move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+vlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',vunlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 target:'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 house:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-5h4v5"/>',
@@ -848,7 +866,8 @@ const dkFor=i=>{const n=new Date();n.setDate(n.getDate()+((i-todayIdx()+7)%7));r
 const sorted=i=>[...state.days[i],...(EXT()[dkFor(i)]||[])].sort((a,b)=>a.end.localeCompare(b.end));
 function sortedRun(i,withSkipped){const r=i===todayIdx()?run():null;let ts=sorted(i);if(!r)return ts;const ov=r.ov||{},sk=r.skip||{};
   const lt=r.later||{};
-  ts=ts.map(t=>ov[t.id]?{...t,end:ov[t.id],_ov:t.end}:t).map(t=>lt[t.id]?{...t,_later:true}:t).filter(t=>withSkipped||(!sk[t.id]&&!lt[t.id]));
+  const hd=r.hide||{};
+  ts=ts.filter(t=>!hd[t.id]).map(t=>ov[t.id]?{...t,end:ov[t.id],_ov:t.end}:t).map(t=>lt[t.id]?{...t,_later:true}:t).filter(t=>withSkipped||(!sk[t.id]&&!lt[t.id]));
   return ts.sort((a,b)=>(a._later?1:0)-(b._later?1:0)||a.end.localeCompare(b.end))}
 const run=()=>state.runs[dateKey()]||null;
 
@@ -870,7 +889,7 @@ function prune(){const lim=Date.now()-14*864e5;for(const k in state.runs){if(new
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),5000)}
 function buzz(){try{if(navigator.vibrate)navigator.vibrate([500,200,500,200,800])}catch(e){}}
-function alertStep(){chime();setTimeout(chime,1800);buzz();flash()}
+function alertStep(){chime();setTimeout(chime,1700);setTimeout(chime,3400);buzz();flash()}
 function flash(){const f=document.body;f.style.transition="background .4s";f.style.background="var(--lav)";setTimeout(()=>{f.style.background=""},700)}
 let lock=null;
 async function keepAwake(){try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null});}}catch(e){lock=null}renderAwake()}
@@ -879,11 +898,12 @@ document.addEventListener("pointerdown",()=>{try{audio=audio||new (window.AudioC
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&run())keepAwake()});
 function chime(){
   if(!state.sound||!audio)return;
-  try{const now=audio.currentTime;[523.25,659.25,783.99].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,now+i*.18);g.gain.linearRampToValueAtTime(.35,now+i*.18+.03);g.gain.exponentialRampToValueAtTime(.001,now+i*.18+1.2);o.connect(g).connect(audio.destination);o.start(now+i*.18);o.stop(now+i*.18+1.3)})}catch(e){}
+  try{const now=audio.currentTime;if(!audio._out){const c=audio.createDynamicsCompressor();c.threshold.value=-18;c.knee.value=10;c.ratio.value=4;const m=audio.createGain();m.gain.value=1.6;c.connect(m).connect(audio.destination);audio._out=c}
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>{[["sine",1],["triangle",.5]].forEach(([ty,v])=>{const o=audio.createOscillator(),g=audio.createGain();o.type=ty;o.frequency.value=f;const t0=now+i*.16;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.9*v,t0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+1.4);o.connect(g).connect(audio._out);o.start(t0);o.stop(t0+1.5)})})}catch(e){}
 }
 
 function renderTabs(){
-  $("tabs").innerHTML=DAYS.map((d,i)=>`<button class="tab${i===sel?" on":""}${i===todayIdx()?" today":""}" data-d="${i}" aria-pressed="${i===sel}">${SH[i]}<small>${sorted(i).length} adım</small></button>`).join("");
+  $("tabs").innerHTML=DAYS.map((d,i)=>`<button class="tab${i===sel?" on":""}${i===todayIdx()?" today":""}${i<todayIdx()?" past":""}" data-d="${i}" aria-pressed="${i===sel}">${SH[i]}<small>${sorted(i).length} adım</small></button>`).join("");
 }
 
 function status(){
@@ -908,6 +928,9 @@ function showerNote(t,ts,r){
 
 function renderNow(){
   const el=$("now"),st=status(),ts=sortedRun(sel),r=run();
+  if(sel<todayIdx()&&histRun(sel)){const H=histRun(sel),hs=histList(sel,H),dn=hs.filter(t=>H.r.done[t.id]).length;
+    el.innerHTML=`<div class="lbl">${DAYS[sel]} · geçmiş gün</div><h2>${dn?dn+" adım tamamladın":"Bu gün dinlendin"}${hs.length?` <span class="muted" style="font-size:.5em">/ ${hs.length}</span>`:""}</h2><p class="muted">O gün işaretlediklerin listede üstü çizili duruyor, aldığın notlar da altlarında. Unuttuğun bir şey varsa kutusuna dokunup düzeltebilirsin.</p><button class="btn" data-goto="${todayIdx()}">Bugüne dön</button>`;
+    document.title="ADHD Inhibitor";return}
   if(sel!==todayIdx()){
     el.innerHTML=`<div class="lbl">${DAYS[sel]} planı</div><h2>${ts.length?ts.length+" adım seni bekliyor":"Henüz boş, istediğin gibi doldur"}</h2><p class="muted">Günü başlatmak için bugünün sekmesine geç. Bu günü şimdi düzenleyebilirsin.</p><button class="btn" data-goto="${todayIdx()}">Bugüne dön</button>`;
     document.title="ADHD Inhibitor";return;
@@ -961,17 +984,44 @@ function renderJournal(){
     return head+`<div class="jitem"><div class="jstep">${esc(j.step)}</div><div>${esc(j.text)}</div></div>`}).join("");
 }
 let listEdit=false;
+const pastKey=i=>{if(i>=todayIdx())return null;const n=new Date();n.setDate(n.getDate()-(todayIdx()-i));return dateKey(n)};
+const histRun=i=>{const k=pastKey(i);return k&&state.runs[k]?{k,r:state.runs[k]}:null};
+function histList(i,H){const ov=H.r.ov||{},sk=H.r.skip||{};return state.days[i].map(t=>ov[t.id]?{...t,end:ov[t.id],_ov:t.end}:t).map(t=>sk[t.id]?{...t,_skip:true}:t).sort((a,b)=>a.end.localeCompare(b.end))}
+function edRow(t,inline){const tm=t._ov||t.end;return `<li class="ed${t.mark?" fixed":""}${inline?" editing":""}" data-row="${t.id}"><input type="time" value="${tm}" data-t="${t.id}"${t.mark?' title="Sabit saat: diğer adımlar kaysa da bu kaymaz"':""} aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"${t.once?' title="Ertelenen tek seferlik adım"':""}><select class="mk" data-mk="${t.id}" aria-label="Sabit saat işareti"><option value=""${!t.mark?" selected":""}>—</option>${Object.entries(MARKS).map(([k,v])=>`<option value="${k}"${t.mark===k?" selected":""}>${v}</option>`).join("")}</select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="pp rm" data-del="${t.id}" title="Planından kaldır">Kaldır</button>${inline?`<div class="edbar"><span class="muted">Burada değiştirdiğin saat ve ad haftalık planına kaydedilir.</span><button class="btn main" data-edok="1">Tamam</button></div>`:""}</li>`}
+let editId=null;
+let lpT=null;
+function openTimeEdit(id){const r=run();if(!r)return;const el=document.querySelector(`[data-lp="${id}"]`);if(!el)return;const t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!t)return;
+  el.innerHTML=`<input type="time" class="lt" data-ovt="${id}" value="${t.end}" aria-label="Bugünkü saat">`;const i=el.querySelector("input");i.focus();try{i.showPicker&&i.showPicker()}catch(e){}
+  if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}}
+document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.closest("[data-lp]");if(!el||e.target.tagName==="INPUT")return;const id=el.dataset.lp;el.classList.add("lping");clearTimeout(lpT);lpT=setTimeout(()=>{lpT=null;openTimeEdit(id)},450)});
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>{if(lpT){clearTimeout(lpT);lpT=null;document.querySelectorAll(".lping").forEach(x=>x.classList.remove("lping"))}},true));
+document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.closest("[data-lpn]");if(!el)return;const id=el.dataset.lpn;el.classList.add("lping");clearTimeout(lpT);lpT=setTimeout(()=>{lpT=null;openRowEdit(id)},500)});
+function openRowEdit(id){editId=id;renderList();if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}const row=document.querySelector(`[data-row="${id}"]`);if(row){row.scrollIntoView({block:"nearest",behavior:"smooth"});const i=row.querySelector("[data-n]");i&&i.focus()}}
+function closeRowEdit(){if(!editId)return;setTimeout(()=>{editId=null;renderList();renderNow()},180)}
+document.addEventListener("pointerdown",e=>{if(!editId||dlg.open)return;if(e.target.closest&&(e.target.closest(".editing")||e.target.closest("dialog")))return;closeRowEdit()},true);
+document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-lpn]"))e.preventDefault()});
+document.addEventListener("dblclick",e=>{const el=e.target.closest&&e.target.closest("[data-lp]");if(el&&e.target.tagName!=="INPUT")openTimeEdit(el.dataset.lp)});
+document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-lp]"))e.preventDefault()});
+document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){const orig=(sorted(todayIdx()).find(x=>x.id===id)||{}).end;r.ov=r.ov||{};if(t.value===orig)delete r.ov[id];else r.ov[id]=t.value;if(r.later)delete r.later[id];lastCur=null;save();toast("Bugün için "+t.value+" olarak ayarlandı")}render()});
+document.addEventListener("keydown",e=>{const t=e.target;if(t.dataset&&t.dataset.ovt){if(e.key==="Enter"){e.preventDefault();t.blur()}if(e.key==="Escape"){t.value="";t.blur()}}});
 function renderList(){
+  const H=!listEdit&&sel<todayIdx()?histRun(sel):null;
+  if(H){const ts=histList(sel,H),J=jrn().filter(j=>j.date===H.k),dn=ts.filter(t=>H.r.done[t.id]).length;
+    const d0=new Date(H.k+"T12:00");$("listTitle").textContent=DAYS[sel]+" · "+d0.getDate()+" "+AYLAR[d0.getMonth()]+" · "+dn+"/"+ts.length+" tamamlandı";
+    const leb=$("listEditBtn");leb.hidden=false;leb.innerHTML=ic("edit")+"Planı düzenle";
+    $("list").innerHTML=ts.map(t=>{const d=!!H.r.done[t.id],n=J.find(j=>j.stepId===t.id);
+      return `<li class="task hist${d?" done":""}${t._skip?" skipped":""}"><button class="chk" data-hdone="${t.id}" aria-label="${esc(t.name)} ${d?"tamamlanmadı yap":"tamamlandı yap"}"><span class="bx">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}${t._skip?`<span class="mtag">Ertelendi</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span></span>${n?`<span class="snote" style="cursor:default">${esc(n.text)}</span>`:""}</li>`}).join("");
+    return}
   const rr=sel===todayIdx()?run():null,r=listEdit?null:rr,ts=r?sortedRun(sel,true):sorted(sel),st=status(),now=Date.now();
-  $("listTitle").textContent=DAYS[sel]+(rr?" · bugün":"");const leb=$("listEditBtn");leb.hidden=!rr;leb.innerHTML=listEdit?ic("cursor")+"Bitti":ic("edit")+"Düzenle";
+  $("listTitle").textContent=DAYS[sel]+(rr?" · bugün":"");const leb=$("listEditBtn");leb.hidden=!(sel<todayIdx()&&histRun(sel))&&!listEdit;leb.innerHTML=listEdit?ic("cursor")+"Bitti":ic("edit")+"Düzenle";
   if(!ts.length){$("list").innerHTML=`<li class="empty">Bu gün boş. Saatini ve ilk adımını yazıp ekle.</li>`;return}
   $("list").innerHTML=ts.map(t=>{
-    if(r){const sk=r.skip&&r.skip[t.id];
+    if(r){if(editId===t.id)return edRow(t,true);const sk=r.skip&&r.skip[t.id];
       if(t._later){const d=!!r.done[t.id];return `<li class="task later${d?" done":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}<span class="mtag">Ertelendi</span></span><input type="time" class="lt" data-lt="${t.id}" aria-label="Yeni saat" title="Saatini yaz"><span class="ltb"><button class="pp" data-ltom="${t.id}">Yarına</button><button class="pp" data-lundo="${t.id}">Geri al</button></span></li>`}
       if(sk)return `<li class="task skipped"><span class="chk"><span class="bx" style="opacity:.4"></span></span><span class="nm">${esc(t.name)}<span class="mtag">Yarına ertelendi</span></span><span class="tm">${t.end}</span><button class="pp" data-unskip="${t.id}" title="Ertelemeyi geri al">Geri al</button></li>`;
       const d=!!r.done[t.id],cur=st&&st.cur&&st.cur.t.id===t.id,late=!d&&endMs(t)<=now;
-      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm">${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span>${d?`<span></span>`:`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}${d?noteRow(t):""}</li>`}
-    return `<li class="ed${t.mark?" fixed":""}"><input type="time" value="${t.end}" data-t="${t.id}"${t.mark?' title="Sabit saat: diğer adımlar kaysa da bu kaymaz"':""} aria-label="Bitiş saati"><input type="text" value="${esc(t.name)}" data-n="${t.id}" aria-label="Adımın adı"${t.once?' title="Ertelenen tek seferlik adım"':""}><select class="mk" data-mk="${t.id}" aria-label="Sabit saat işareti"><option value=""${!t.mark?" selected":""}>—</option>${Object.entries(MARKS).map(([k,v])=>`<option value="${k}"${t.mark===k?" selected":""}>${v}</option>`).join("")}</select><button class="x" data-all="${t.id}" aria-label="Tüm günlere kopyala" title="Tüm günlere kopyala">${ic("copy")}</button><button class="x" data-del="${t.id}" aria-label="Sil" title="Sil">×</button></li>`;
+      return `<li class="task${d?" done":""}${cur?" cur":""}${late?" late":""}" data-row="${t.id}"><button class="chk" data-done="${t.id}" aria-label="${esc(t.name)} bitti"><span class="bx${d&&justDone===t.id?" draw":""}">${d?SCRIB:""}</span></button><span class="nm" data-lpn="${t.id}" title="Düzenlemek için basılı tut">${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}</span><span class="tm" data-lp="${t.id}" title="Saati değiştirmek için basılı tut">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span class="acts">${d?"":`<button class="pp" data-pp="${t.id}" title="Ertele" aria-label="${esc(t.name)} ertele">Ertele</button>`}<button class="pp rm" data-rm="${t.id}" aria-label="${esc(t.name)} kaldır">Kaldır</button></span>${d?noteRow(t):""}</li>`}
+    return edRow(t);
   }).join("");
 }
 
@@ -1068,8 +1118,18 @@ document.addEventListener("click",e=>{
     df.innerHTML=`<h3 style="font-size:22px">Emin misin reis?</h3><p style="margin:10px 0 4px">“${esc(k.name)}” · ${k.end}</p><p class="muted" style="margin:0 0 14px">Şu günlere de eklenecek: <b>${tgt.map(d=>DAYS[d]).join(", ")}</b></p><div class="row" style="justify-content:flex-end"><button class="btn" value="no">Vazgeç</button><button class="btn main" value="ok">Evet, ekle</button></div>`;
     dlg.onclose=()=>{if(dlg.returnValue!=="ok")return;tgt.forEach(d=>state.days[d].push({id:uid(),name:k.name,end:k.end,...(k.mark?{mark:k.mark}:{})}));save();render();toast("“"+k.name+"” "+tgt.length+" güne daha eklendi ✓")};
     dlg.returnValue="";dlg.showModal();return}
-  if(b.dataset.del){const dk=dkFor(sel);if(EXT()[dk])EXT()[dk]=EXT()[dk].filter(t=>t.id!==b.dataset.del);state.days[sel]=state.days[sel].filter(t=>t.id!==b.dataset.del);save();render();return}
+  if(b.dataset.edok){closeRowEdit();return}
+  if(b.dataset.del){const id=b.dataset.del,t=sorted(sel).find(x=>x.id===id);if(!t)return;
+    askConfirm("Emin misin? “"+t.name+"” "+DAYS[sel]+" planından kaldırılacak.",()=>{const dk=dkFor(sel);if(EXT()[dk])EXT()[dk]=EXT()[dk].filter(x=>x.id!==id);state.days[sel]=state.days[sel].filter(x=>x.id!==id);if(editId===id)editId=null;save();render();toast("“"+t.name+"” kaldırıldı")});return}
+  if(b.dataset.rm){const r=run(),id=b.dataset.rm,t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!r||!t)return;
+    df.innerHTML=`<h3 style="font-size:22px">Emin misin?</h3><p style="margin:8px 0 4px"><b>${esc(t.name)}</b> · ${t.end}</p><p class="muted" style="margin:0 0 14px">Sadece bugünden mi kaldırayım, yoksa her ${DAYS[todayIdx()]} planından mı?</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" value="no">Vazgeç</button><button class="btn" value="today">Sadece bugün</button>${t.once?"":`<button class="btn main" value="plan">Planından sil</button>`}</div>`;
+    dlg.onclose=()=>{const v=dlg.returnValue;if(v==="today"){r.hide=r.hide||{};r.hide[id]=true;delete r.done[id];lastCur=null;save();render();toast("Bugünden kaldırıldı")}
+      if(v==="plan"){state.days[todayIdx()]=state.days[todayIdx()].filter(x=>x.id!==id);lastCur=null;save();render();toast("“"+t.name+"” planından silindi")}
+      if(v==="today"&&t.once){const dk=dateKey();if(EXT()[dk])EXT()[dk]=EXT()[dk].filter(x=>x.id!==id);save();render()}};
+    dlg.returnValue="";dlg.showModal();return}
   if(b.dataset.note){const t=sorted(todayIdx()).find(x=>x.id===b.dataset.note);if(t)noteDialog(t);return}
+  if(b.dataset.hdone){const H=histRun(sel);if(!H)return;const id=b.dataset.hdone;if(H.r.done[id])delete H.r.done[id];else H.r.done[id]=Date.now();save();renderList();renderNow();return}
   if(b.dataset.pp){const r=run();if(!r)return;const id=b.dataset.pp;r.later=r.later||{};r.later[id]=true;if(r.ov)delete r.ov[id];lastCur=null;save();render();toast("Günün sonuna ertelendi. Saatini istediğinde yaz.");return}
   if(b.dataset.lundo){const r=run();if(r&&r.later){delete r.later[b.dataset.lundo];if(r.ov)delete r.ov[b.dataset.lundo];lastCur=null;save();render();toast("Eski saatine döndü")}return}
   if(b.dataset.ltom){const r=run();if(!r)return;const id=b.dataset.ltom,t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!t)return;
@@ -1258,7 +1318,7 @@ function autoEnd(){
   if(n)toast("Mesai bitti: "+n+" adım kendiliğinden işaretlendi ✓");
   if(!was)playOutro(false);
 }
-setInterval(()=>{autoEnd();if(dateKey()!==lastDay){lastDay=dateKey();sel=todayIdx();render();renderDate();return}if(sel===todayIdx()&&!run()&&new Date().getSeconds()%20===0)drawSky();if(run()&&sel===todayIdx()){renderNow();drawSky();if(!listEdit&&(!document.activeElement||document.activeElement.tagName!=="INPUT"))renderList()}},1000);
+setInterval(()=>{autoEnd();if(dateKey()!==lastDay){lastDay=dateKey();sel=todayIdx();render();renderDate();return}if(sel===todayIdx()&&!run()&&new Date().getSeconds()%20===0)drawSky();if(run()&&sel===todayIdx()){renderNow();drawSky();if(!listEdit&&!editId&&(!document.activeElement||document.activeElement.tagName!=="INPUT"))renderList()}},1000);
 
 (async()=>{
   await (async()=>{try{
