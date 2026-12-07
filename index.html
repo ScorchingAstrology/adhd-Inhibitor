@@ -237,7 +237,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
     <aside class="card">
       <h3>Nasıl çalışır?</h3>
       <p class="muted" style="margin-top:0">Her adımın yanındaki saat, o adımı <b>tamamlamak istediğin saat</b>. “Günü başlat” dediğinde zaman kendiliğinden akar; sakin modda saniyeleri görmezsin, sadece ne kadar vaktin kaldığını tatlı bir dille söyler (sayıları istersen üstteki düğmeyle aç); süre dolunca hafif bir zil çalar ve bir sonrakine geçer. Erken bitirirsen ✓ işaretle, hemen sıradakine geçsin.</p>
-      <p class="muted" style="font-size:13px">Sürüm: 7 Aralık 2026 · alışveriş katmanı</p>
+      <p class="muted" style="font-size:13px">Sürüm: 7 Aralık 2026 (e) · telefonda dokunma düzeltmesi</p>
       <p class="muted">Adında “duş” geçen bir adım varsa, banyo ve mutfak tamamlanmadan sana nazikçe hatırlatır. “İş haftamı kur” duş sabahlarından önceki akşama temizliği koyar, sabah sadece hızlı bir kontrol kalır.</p>
       <div class="row">
         <div class="wake" style="flex-basis:100%"><label>Uyanma saatim <input type="time" id="wakeIn" aria-label="Uyanma saati"></label><label>Duş sabahları <input type="time" id="wakeSh" aria-label="Duş sabahı uyanma saati"></label><span class="muted">Pazar hariç</span></div>
@@ -597,7 +597,7 @@ function homeBind(){
   S.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!H_().locked||drag)return;const g=e.target.closest('[data-k="pin"]');if(!g)return;if(bub&&bub.mode!=="hover")return;const pn=H_().pins.find(x=>x.id===g.dataset.id);if(pn)showBubble(pn,"hover")});
   S.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse"||!bub||bub.mode!=="hover")return;const g=e.target.closest('[data-k="pin"]');if(!g||(e.relatedTarget&&g.contains(e.relatedTarget)))return;bub=null;$("bubble").hidden=true});
   S.addEventListener("pointerdown",e=>{
-    if(pinch||tp.size>1)return;
+    if(pinch)return;
     const P=svgPt(e),t=e.target.closest("[data-k]"),k=t&&t.dataset.k,id=t&&t.dataset.id,hm=H_();
     const startPan=tap=>{if(vLock()){drag={k:"pan",sx:e.clientX,sy:e.clientY,p0:{...PAN()},P0:P,tap,moved:false,fixed:true};return}drag={k:"pan",sx:e.clientX,sy:e.clientY,p0:{...PAN()},P0:P,tap,moved:false};S.setPointerCapture(e.pointerId)};
     if(panMode&&k!=="rs"){startPan(false);return}
@@ -650,11 +650,14 @@ function homeBind(){
   };
   S.addEventListener("pointerup",end);S.addEventListener("pointercancel",end);
   const pc=()=>{const a=[...tp.values()];return{d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
-  S.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tp.size===2&&!vLock()){if(drag&&drag.k==="new")renderPlan();drag=null;const c=pc();pinch={d:c.d,z:zf(),p:svgPt({clientX:c.x,clientY:c.y})};e.stopImmediatePropagation()}},true);
+  const tpReset=()=>{tp.clear();if(pinch){pinch=null;drag=null;save()}};
+  S.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;if(e.isPrimary||![...tp.keys()].length)tpReset();try{S.setPointerCapture(e.pointerId)}catch(_){}tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tp.size===2&&!vLock()){if(drag&&drag.k==="new")renderPlan();drag=null;const c=pc();pinch={d:c.d,z:zf(),p:svgPt({clientX:c.x,clientY:c.y})};e.stopImmediatePropagation()}},true);
   S.addEventListener("pointermove",e=>{if(!tp.has(e.pointerId))return;tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!pinch||tp.size<2)return;e.stopImmediatePropagation();const c=pc();if(c.d<10)return;const hm=H_(),pn=PAN(),nz=zc(pinch.z*pinch.d/c.d),r=S.getBoundingClientRect();hm.zoom=nz;const vw=GW*nz*U,sc=vw/r.width;pn.x=pinch.p.x-(c.x-r.left)*sc/U;pn.y=pinch.p.y-(c.y-r.top)*sc/U;renderPlan()},true);
   S.addEventListener("touchstart",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});S.addEventListener("gesturestart",e=>e.preventDefault());
   const tpEnd=e=>{if(!tp.delete(e.pointerId))return;if(pinch&&tp.size<2){pinch=null;drag=null;save()}};
-  S.addEventListener("pointerup",tpEnd,true);S.addEventListener("pointercancel",tpEnd,true);
+  ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>{S.addEventListener(ev,tpEnd,true);window.addEventListener(ev,tpEnd,true)});
+  S.addEventListener("touchend",e=>{if(!e.touches.length&&tp.size){tp.clear();if(pinch){pinch=null;drag=null;save()}}});
+  dlg.addEventListener("close",()=>{tp.clear();pinch=null});
   S.addEventListener("wheel",e=>{if(vLock())return;e.preventDefault();const P=svgPt(e),f=Math.exp(e.deltaY*(e.ctrlKey?.01:.002));zoomAt(zf()*f,P.x,P.y);clearTimeout(S._wt);S._wt=setTimeout(save,300)},{passive:false});
   $("pgHome").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;const hm=H_();
@@ -929,6 +932,13 @@ const dkFor=i=>{const n=new Date();n.setDate(n.getDate()+((i-todayIdx()+7)%7));r
 function orderList(arr){const has=arr.filter(t=>typeof t.ord==="number").sort((a,b)=>a.ord-b.ord),no=arr.filter(t=>typeof t.ord!=="number").sort((a,b)=>a.end.localeCompare(b.end));
   no.forEach(t=>{let k=has.findIndex(x=>x.end>t.end);if(k<0)k=has.length;has.splice(k,0,t)});has.forEach((t,i)=>{t.ord=i});return has}
 const sorted=i=>orderList([...state.days[i],...(EXT()[dkFor(i)]||[])]);
+function setTodayTime(r,id,val){r.ov=r.ov||{};const prev={},keep=x=>{if(!(x in prev))prev[x]=r.ov[x]??null};
+  const ts=sortedRun(todayIdx(),true),i=ts.findIndex(x=>x.id===id),k=ts[i];let n=0,d=0;
+  if(k&&!k._later&&!k.mark){const dE=toM(val)-toM(k.end),dB=toM(val)-toM(k._ov||k.end);d=dB||dE;const sk=r.skip||{};
+    shiftChain(ts,i,x=>!(x._later||sk[x.id])).forEach(x=>{const base=x._ov||x.end,nv=fromM(toM(x.end)+(x._ov?dE:dB));if(nv===x.end)return;keep(x.id);if(nv===base)delete r.ov[x.id];else r.ov[x.id]=nv;n++})}
+  keep(id);const orig=k?(k._ov||k.end):null;if(val===orig)delete r.ov[id];else r.ov[id]=val;return{n,d:k&&!k.mark?toM(val)-toM(k.end):0,prev}}
+const nowHM=()=>{const n=new Date();return pad(n.getHours())+":"+pad(n.getMinutes())};
+const shiftMsg=(n,d)=>n&&d?" Sonraki "+n+" adım "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı.":"";
 function shiftChain(ts,i,eff){const out=[];for(const x of ts.slice(i+1)){if(x.mark)break;if(eff&&eff(x)===false)continue;if(!x.wake)out.push(x)}return out}
 function sortedRun(i,withSkipped){const r=i===todayIdx()?run():null;let ts=sorted(i);if(!r)return ts;const ov=r.ov||{},sk=r.skip||{};
   const lt=r.later||{};
@@ -1068,11 +1078,7 @@ document.addEventListener("pointerdown",e=>{if(!editId||dlg.open)return;if(e.tar
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-lpn]"))e.preventDefault()});
 document.addEventListener("dblclick",e=>{const el=e.target.closest&&e.target.closest("[data-lp]");if(el&&e.target.tagName!=="INPUT")openTimeEdit(el.dataset.lp)});
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-lp]"))e.preventDefault()});
-document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){r.ov=r.ov||{};
-  const ts=sortedRun(todayIdx(),true),i=ts.findIndex(x=>x.id===id),k=ts[i];let n=0,d=0;
-  if(k&&!k._later&&!k.mark){const dE=toM(t.value)-toM(k.end),dB=toM(t.value)-toM(k._ov||k.end);d=dB||dE;const sk=r.skip||{};
-    shiftChain(ts,i,x=>!(x._later||sk[x.id])).forEach(x=>{const base=x._ov||x.end,nv=fromM(toM(x.end)+(x._ov?dE:dB));if(nv===x.end)return;if(nv===base)delete r.ov[x.id];else r.ov[x.id]=nv;n++})}
-  const orig=k?(k._ov||k.end):null;if(t.value===orig)delete r.ov[id];else r.ov[id]=t.value;if(r.later)delete r.later[id];lastCur=null;save();
+document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){const {n,d}=setTodayTime(r,id,t.value);if(r.later)delete r.later[id];lastCur=null;save();
   toast(n?"Bugün için "+t.value+". Sonraki "+n+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı, sıra aynı.":"Bugün için "+t.value+" olarak ayarlandı")}render()});
 document.addEventListener("keydown",e=>{const t=e.target;if(t.dataset&&t.dataset.ovt){if(e.key==="Enter"){e.preventDefault();t.blur()}if(e.key==="Escape"){t.value="";t.blur()}}});
 function renderList(){
@@ -1208,8 +1214,12 @@ document.addEventListener("click",e=>{
     const tk=dkFor((todayIdx()+1)%7),E=EXT();(E[tk]=E[tk]||[]).push({id:uid(),name:t.name,end:t._ov||t.end,once:true,...(t.pinId?{pinId:t.pinId}:{})});
     if(r.later)delete r.later[id];r.skip=r.skip||{};r.skip[id]=true;lastCur=null;save();render();toast("“"+t.name+"” yarının planına eklendi");return}
   if(b.dataset.unskip){const r=run();if(r&&r.skip){const id=b.dataset.unskip;delete r.skip[id];const tk=dkFor((todayIdx()+1)%7),t=sortedRun(todayIdx(),true).find(x=>x.id===id),E=EXT();if(t&&E[tk]){const i=E[tk].findIndex(x=>x.once&&x.name===t.name);if(i>=0)E[tk].splice(i,1)}save();render();toast("Ertelemeyi geri aldın")}return}
-  if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=sorted(todayIdx()).find(x=>x.id===id);if(st&&state.home){const will=!r.done[id];let n=0;state.home.pins.filter(pn=>sameTask(st,pn)).forEach(pn=>{if(pDone(pn)!==will){pToggle(pn);n++}});if(n)setTimeout(()=>toast(will?"Ev planındaki aynı iş de tamamlandı ✓":"Ev planındaki işin işareti de kaldırıldı"),900)}}if(r.done[id])delete r.done[id];else{r.done[id]=Date.now();{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)])}lastCur=null;save();render();return}
-  if(b.id==="startBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}keepAwake();playIntro(()=>{state.runs[dateKey()]={startedAt:Date.now(),done:{}};prune();lastCur=null;save();render()});return}
+  if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=sorted(todayIdx()).find(x=>x.id===id);if(st&&state.home){const will=!r.done[id];let n=0;state.home.pins.filter(pn=>sameTask(st,pn)).forEach(pn=>{if(pDone(pn)!==will){pToggle(pn);n++}});if(n)setTimeout(()=>toast(will?"Ev planındaki aynı iş de tamamlandı ✓":"Ev planındaki işin işareti de kaldırıldı"),900)}}let shMsg="";if(r.done[id]){delete r.done[id];const pv=r.prevOv&&r.prevOv[id];if(pv){r.ov=r.ov||{};Object.entries(pv).forEach(([k,v])=>{if(v==null)delete r.ov[k];else r.ov[k]=v});delete r.prevOv[id]}}else{r.done[id]=Date.now();
+    {const k=sortedRun(todayIdx(),true).find(x=>x.id===id),hm=nowHM();if(k&&!k._later&&!k.mark&&k.end!==hm){const {n,d,prev}=setTodayTime(r,id,hm);(r.prevOv=r.prevOv||{})[id]=prev;shMsg=" Bitirme saatin "+hm+"."+shiftMsg(n,d)}}{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)]+shMsg)}lastCur=null;save();render();return}
+  if(b.id==="startBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}keepAwake();playIntro(()=>{const r=state.runs[dateKey()]={startedAt:Date.now(),done:{}};prune();
+    const ts=sortedRun(todayIdx(),true).filter(x=>!x._later),w=ts.find(x=>x.wake)||ts[0],hm=nowHM();let msg="";
+    if(w&&!w.mark&&w.end!==hm){const {n,d}=setTodayTime(r,w.id,hm);msg="Uyanma saatin "+hm+" olarak alındı."+shiftMsg(n,d)}
+    lastCur=null;save();render();if(msg)setTimeout(()=>toast(msg),600)});return}
   if(b.id==="cityBtn"){cityDialog();return}
   if(b.id==="pvOutro"){playOutro(true);return}
   if(b.dataset.pv){playIntro(null,b.dataset.pv,true);return}
@@ -1338,6 +1348,9 @@ $("wdBox").addEventListener("click",e=>{const b=e.target.closest("[data-wd]");if
   else{let n=0;WMK.forEach(m=>{if(state.days[d].some(t=>t.mark===m))return;const tp=tpl[m]||{name:WDEF[m][0],end:m==="start"?state.work.start||WDEF[m][1]:m==="end"?state.work.end||WDEF[m][1]:WDEF[m][1]};state.days[d].push({id:uid(),name:tp.name,end:tp.end,mark:m});n++});state.work.days=[...wd,d].sort();save();render();toast(DAYS[d]+" mesai günü oldu"+(n?", "+n+" mesai adımı eklendi.":"."))}});
 const noWake=()=>!state.days.some(d=>d.some(t=>t.wake));
 if(noWake())applyWake();
+const BUILD="2026-12-07e";
+function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=t.match(/const BUILD="([^"]+)"/);if(!m||m[1]===BUILD)return;if(sessionStorage.getItem("upd")===m[1])return;sessionStorage.setItem("upd",m[1]);save();location.replace(location.pathname+"?v="+m[1]+location.hash)}).catch(()=>{})}
+checkUpdate();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 paintBg();{let pt=0;addEventListener("resize",()=>{clearTimeout(pt);pt=setTimeout(paintBg,250)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBg);new MutationObserver(paintBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}
 document.querySelectorAll("i[data-ic]").forEach(i=>{i.outerHTML=ic(i.dataset.ic)});renderJournal();
 /* ---------- Firebase eşitleme (GitHub sürümü) ---------- */
