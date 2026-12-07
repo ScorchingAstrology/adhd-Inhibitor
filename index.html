@@ -237,6 +237,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
     <aside class="card">
       <h3>Nasıl çalışır?</h3>
       <p class="muted" style="margin-top:0">Her adımın yanındaki saat, o adımı <b>tamamlamak istediğin saat</b>. “Günü başlat” dediğinde zaman kendiliğinden akar; sakin modda saniyeleri görmezsin, sadece ne kadar vaktin kaldığını tatlı bir dille söyler (sayıları istersen üstteki düğmeyle aç); süre dolunca hafif bir zil çalar ve bir sonrakine geçer. Erken bitirirsen ✓ işaretle, hemen sıradakine geçsin.</p>
+      <p class="muted" style="font-size:13px">Sürüm: 7 Aralık 2026 · alışveriş katmanı</p>
       <p class="muted">Adında “duş” geçen bir adım varsa, banyo ve mutfak tamamlanmadan sana nazikçe hatırlatır. “İş haftamı kur” duş sabahlarından önceki akşama temizliği koyar, sabah sadece hızlı bir kontrol kalır.</p>
       <div class="row">
         <div class="wake" style="flex-basis:100%"><label>Uyanma saatim <input type="time" id="wakeIn" aria-label="Uyanma saati"></label><label>Duş sabahları <input type="time" id="wakeSh" aria-label="Duş sabahı uyanma saati"></label><span class="muted">Pazar hariç</span></div>
@@ -261,6 +262,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
     <section class="card">
       <p class="pep" id="pepTalk">Saçmalama, sen ADHD’lisin! Tabii ki evinin planını çizersin.</p>
       <div class="phase" id="phase"></div>
+        <div class="seg" id="layerSeg" style="margin:4px 0 10px" role="group" aria-label="Katman"><button type="button" class="btn" data-layer="todo" aria-pressed="true"><i data-ic="pushpin"></i>Yapılacaklar</button><button type="button" class="btn" data-layer="shop" aria-pressed="false"><i data-ic="bag"></i>Alışveriş</button></div>
       <div class="htools" id="editTools">
         <div class="seg" role="group" aria-label="Araç">
           <button class="btn" data-mode="sel" aria-pressed="true"><i data-ic="cursor"></i>Seç / taşı</button>
@@ -271,7 +273,6 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
         <button class="btn main" id="savePlanBtn" style="margin-left:auto">✓ Planı kaydet</button>
       </div>
       <div class="htools" id="noteTools">
-        <div class="seg" id="layerSeg" role="group" aria-label="Katman"><button type="button" class="btn" data-layer="todo" aria-pressed="true"><i data-ic="pushpin"></i>Yapılacaklar</button><button type="button" class="btn" data-layer="shop" aria-pressed="false"><i data-ic="bag"></i>Alışveriş</button></div>
         <span class="muted" id="layerHint">Plana dokunarak not iğnele. Boş yerden sürükleyerek planı kaydırabilirsin, iğneyi sürükleyip yerini değiştirebilirsin.</span>
         <button class="btn" id="editPlanBtn" style="margin-left:auto"><i data-ic="edit"></i>Planı düzenle</button>
       </div>
@@ -540,7 +541,7 @@ function renderPins(){
   if(inlineOn)return;
   const hm=H_(),L=$("pinList");if(!L)return;
   const shop=hm.locked&&LAY()==="shop";
-  document.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.layer===LAY()));
+  document.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",hm.locked&&b.dataset.layer===LAY()));
   $("layerHint").textContent=LAY()==="shop"?"Plana dokunup orada ne lazım olduğunu yaz: mutfağa deterjan, banyoya şampuan gibi. Çantaya dokununca listesini açarsın.":"Plana dokunarak not iğnele. Boş yerden sürükleyerek planı kaydırabilirsin, iğneyi sürükleyip yerini değiştirebilirsin.";
   $("pinsTitle").textContent=shop?"Alışveriş ve ihtiyaçlar":"Evde yapılacaklar";
   $("pinsDesc").textContent=shop?"Plana koyduğun ihtiyaçlar odaya göre gruplanır. Aldıkça işaretle. Yeri önemli değilse buradan da ekleyebilirsin.":"Plan üzerinde yeri olan notların, odaya göre gruplanır. Yazıya iki kez dokunarak ya da kalem düğmesiyle düzenleyebilirsin.";
@@ -662,7 +663,9 @@ function homeBind(){
     if(b.id==="panBtn"){if(vLock()){toast("Görünüm sabit. Değiştirmek için kilidi aç.");return}panMode=!panMode;b.setAttribute("aria-pressed",panMode);renderPlan();toast(panMode?"Kaydırma modu açık: planı sürükleyerek gez.":"Kaydırma modu kapandı.");return}
     if(b.id==="centerBtn"){if(vLock()){toast("Görünüm sabit. Değiştirmek için kilidi aç.");return}fitPlan();save();renderPlan();return}
     if(b.dataset.mode){setMode(b.dataset.mode);return}
-    if(b.dataset.layer){if(bub)closeBubble();hm.layer=b.dataset.layer;hSel=null;save();renderPlan();return}
+    if(b.dataset.layer){if(bub)closeBubble();hm.layer=b.dataset.layer;hSel=null;
+      if(!hm.locked){if(!hm.rooms.length){save();renderPlan();toast("Önce “Oda çiz” ile en az bir oda çiz, sonra "+(hm.layer==="shop"?"ihtiyaçlarını":"notlarını")+" ekleyebilirsin.");return}hm.locked=true;setMode("sel");save();showPhase();renderPlan();toast(hm.layer==="shop"?"Alışveriş katmanı açık. Plana dokunup ne lazım olduğunu yaz.":"Yapılacaklar katmanı açık.");return}
+      save();renderPlan();return}
     if(b.dataset.sd){const [sp,it]=shopFind(b.dataset.sd);if(it){it.done=!it.done;if(it.done)toast("Alındı ✓");save();renderPlan()}return}
     if(b.dataset.sdel){const [sp,it]=shopFind(b.dataset.sdel);if(it){sp.items=sp.items.filter(x=>x!==it);if(!sp.items.length)hm.shop=hm.shop.filter(x=>x!==sp);save();renderPlan();toast("“"+it.text+"” silindi",()=>{if(!hm.shop.includes(sp))hm.shop.push(sp);sp.items.push(it);save();renderPlan()})}return}
     if(b.dataset.so){const sp=hm.shop.find(x=>x.id===b.dataset.so);if(sp)shopDialog(sp);return}
