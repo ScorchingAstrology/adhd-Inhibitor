@@ -183,6 +183,9 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 #plan .fu,.palette .fu{fill:var(--bg2);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
 #plan .fl,.palette .fl{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round}
 .pins h3{font-size:20px;margin-bottom:10px}
+.shopq{display:flex;gap:6px;margin:4px 0 8px}.shopq input{flex:1;min-width:0}
+.pins li .sx{background:none;border:0;color:var(--soft);font-size:20px;line-height:1;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer}
+.slist{list-style:none;margin:10px 0;padding:0;display:grid;gap:2px}.slist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px}.slist li.done span{text-decoration:line-through;color:var(--soft)}.slist .sx{background:none;border:0;color:var(--soft);font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
 .pgroup{font-weight:700;color:var(--soft);font-size:14px;margin:12px 0 4px}
 .pins ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .pins li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px}
@@ -268,7 +271,8 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
         <button class="btn main" id="savePlanBtn" style="margin-left:auto">✓ Planı kaydet</button>
       </div>
       <div class="htools" id="noteTools">
-        <span class="muted"><i data-ic="pushpin"></i>Plana dokunarak not iğnele. Boş yerden sürükleyerek planı kaydırabilirsin, iğneyi sürükleyip yerini değiştirebilirsin.</span>
+        <div class="seg" id="layerSeg" role="group" aria-label="Katman"><button type="button" class="btn" data-layer="todo" aria-pressed="true"><i data-ic="pushpin"></i>Yapılacaklar</button><button type="button" class="btn" data-layer="shop" aria-pressed="false"><i data-ic="bag"></i>Alışveriş</button></div>
+        <span class="muted" id="layerHint">Plana dokunarak not iğnele. Boş yerden sürükleyerek planı kaydırabilirsin, iğneyi sürükleyip yerini değiştirebilirsin.</span>
         <button class="btn" id="editPlanBtn" style="margin-left:auto"><i data-ic="edit"></i>Planı düzenle</button>
       </div>
       <div class="palette" id="palette" hidden></div>
@@ -276,10 +280,10 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
       <div class="hgrid">
         <div class="planbox"><div class="zoom"><button type="button" class="btn" data-zoom="1" aria-label="Uzaklaştır">−</button><span id="zLbl">100%</span><button type="button" class="btn" data-zoom="-1" aria-label="Yakınlaştır">+</button><button type="button" class="btn" id="panBtn" aria-pressed="false" title="Kaydırma modu" aria-label="Kaydırma modu"><i data-ic="move"></i></button><button type="button" class="btn" id="centerBtn" title="Sığdır ve ortala" aria-label="Planı sığdır ve ortala"><i data-ic="target"></i></button><button type="button" class="btn" id="lockBtn" aria-pressed="false" title="Görünümü sabitle" aria-label="Görünümü sabitle"><i data-ic="vlock"></i></button></div><svg id="plan" viewBox="0 0 800 560" role="img" aria-label="Ev planı"></svg><div class="bubble" id="bubble" hidden><div class="bb-body" id="bbBody"></div><i class="t1"></i><i class="t2"></i></div></div>
         <aside class="pins">
-          <h3>Evde yapılacaklar</h3>
-          <p class="muted" style="margin-top:-6px">Plan üzerinde yeri olan notların, odaya göre gruplanır. Yazıya iki kez dokunarak ya da kalem düğmesiyle düzenleyebilirsin.</p>
+          <h3 id="pinsTitle">Evde yapılacaklar</h3>
+          <p class="muted" id="pinsDesc" style="margin-top:-6px">Plan üzerinde yeri olan notların, odaya göre gruplanır. Yazıya iki kez dokunarak ya da kalem düğmesiyle düzenleyebilirsin.</p>
           <div id="pinList"></div>
-          <div class="row" style="margin-top:12px"><button class="btn ghost" id="pinClean">Bitenleri kaldır</button><button class="btn" id="samplePlanBtn">Örnek ev planı</button><button class="btn ghost" id="clearPlanBtn">Planı temizle</button></div>
+          <div class="row" style="margin-top:12px"><button class="btn ghost" id="pinClean">Bitenleri kaldır</button><button class="btn" id="shopCopy" hidden><i data-ic="copy"></i>Listeyi kopyala</button><button class="btn" id="samplePlanBtn">Örnek ev planı</button><button class="btn ghost" id="clearPlanBtn">Planı temizle</button></div>
         </aside>
       </div>
     </section>
@@ -369,7 +373,8 @@ const U=20,GW=40,GH=28;
 const FURN={bed:["Yatak",4,5],wardrobe:["Dolap",4,1.5],sofa:["Kanepe",5,2],table:["Masa",3,2],desk:["Çalışma masası",3,1.5],chair:["Sandalye",1.2,1.2],sink:["Lavabo",1.6,1.2],toilet:["Klozet",1.3,1.9],shower:["Duş",2.2,2.2],tub:["Küvet",2,4],stove:["Ocak",2,2],fridge:["Buzdolabı",1.8,1.8],counter:["Tezgâh",4,1.3],washer:["Çamaşır mak.",1.8,1.8],door:["Kapı",2,2],window:["Pencere",3,.5],plant:["Bitki",1.2,1.2],nightstand:["Komidin",1.3,1.3],basket:["Çamaşır sepeti",1.3,1.3],armchair:["Koltuk",2,2],pouf:["Puf",1.2,1.2],tv:["TV ünitesi",4,1],bookshelf:["Kitaplık",3,1],shoe:["Ayakkabılık",2.5,1],vanity:["Makyaj masası",3,1.3],rug:["Halı",4,3],lamp:["Lambader",1,1],dishwasher:["Bulaşık mak.",1.8,1.8],trash:["Çöp kovası",1,1],dryrack:["Kurutmalık",3,1.5],iron:["Ütü masası",3.5,1],coffee:["Kahve masası",2.5,1.5],xmas:["Yılbaşı ağacı",2,2]};
 let hMode="sel",hType="bed",hSel=null,drag=null;
 const ZMIN=.15,ZMAX=2.5;const zc=v=>Math.max(ZMIN,Math.min(ZMAX,v));const zf=()=>{const z=+H_().zoom;return z>0?zc(z):(innerWidth<600?.5:1)};const VW=()=>GW*zf(),VH=()=>GH*zf();const vLock=()=>!!H_().viewLock;function zoomAt(nz,cx,cy){const hm=H_(),pn=PAN(),oz=zf();if(cx==null){cx=pn.x+VW()/2;cy=pn.y+VH()/2}nz=zc(nz);const k=nz/oz;pn.x=cx-(cx-pn.x)*k;pn.y=cy-(cy-pn.y)*k;hm.zoom=nz;renderPlan()}function fitPlan(){const hm=H_(),pn=PAN(),bx=[];hm.rooms.forEach(r=>bx.push([r.x,r.y,r.x+r.w,r.y+r.h]));hm.items.forEach(o=>{const f=FURN[o.t]||["",2,2];bx.push([o.x,o.y,o.x+(o.w||f[1]),o.y+(o.h||f[2])])});hm.pins.forEach(q=>bx.push([q.x-.5,q.y-1,q.x+.5,q.y+.3]));if(!bx.length){hm.zoom=1;pn.x=0;pn.y=0;return}const x0=Math.min(...bx.map(b=>b[0])),y0=Math.min(...bx.map(b=>b[1])),x1=Math.max(...bx.map(b=>b[2])),y1=Math.max(...bx.map(b=>b[3]));const z=zc(Math.max((x1-x0)/GW,(y1-y0)/GH)*1.08);hm.zoom=z;pn.x=(x0+x1)/2-GW*z/2;pn.y=(y0+y1)/2-GH*z/2}let panMode=false;const PAN=()=>{const hm=H_();if(!hm.pan)hm.pan={x:0,y:0};return hm.pan};
-const H_=()=>{if(!state.home)state.home={rooms:[],items:[],pins:[]};return state.home};
+const H_=()=>{if(!state.home)state.home={rooms:[],items:[],pins:[]};if(!Array.isArray(state.home.shop))state.home.shop=[];return state.home};
+const LAY=()=>H_().layer==="shop"?"shop":"todo";
 function furn(t,w,h){const W=w*U,Hh=h*U,r=(x,y,a,b,c="fu",rx=2)=>`<rect class="${c}" x="${x}" y="${y}" width="${a}" height="${b}" rx="${rx}"/>`,l=(x1,y1,x2,y2)=>`<path class="fl" d="M${x1} ${y1}L${x2} ${y2}"/>`,c=(x,y,R,k="fl")=>`<circle class="${k}" cx="${x}" cy="${y}" r="${R}"/>`;
   switch(t){
   case"bed":return r(0,0,W,Hh,"fu",4)+r(5,5,W/2-8,Hh*.16,"fu",3)+r(W/2+3,5,W/2-8,Hh*.16,"fu",3)+l(0,Hh*.32,W,Hh*.32)+l(W*.6,Hh*.32,W,Hh*.5);
@@ -448,7 +453,10 @@ function renderPlan(){
   hm.items.forEach(it=>{const f=FURN[it.t]||["?",2,2],w=it.w||f[1],hh=it.h||f[2],cx=(it.x+w/2)*U,cy=(it.y+hh/2)*U,sel=hSel&&hSel.k==="item"&&hSel.id===it.id;
     out+=`<g data-k="item" data-id="${it.id}" transform="rotate(${it.r||0} ${cx} ${cy}) translate(${it.x*U} ${it.y*U})" style="cursor:move">${furn(it.t,w,hh)}${sel?`<rect x="-4" y="-4" width="${w*U+8}" height="${hh*U+8}" rx="4" style="fill:none;stroke:#e07b24;stroke-width:2;stroke-dasharray:5 4"/>`:""}<rect x="0" y="0" width="${w*U}" height="${hh*U}" fill="transparent"/>${sel&&!hm.locked?`<rect data-k="is" data-id="${it.id}" x="${w*U-6}" y="${hh*U-6}" width="16" height="16" rx="4" style="fill:#e07b24;stroke:#fff;stroke-width:2;cursor:nwse-resize"/>`:""}</g>`});
   hm.rooms.forEach(r=>{out+=`<text class="rl" x="${r.x*U+10}" y="${(r.y+r.h)*U-10}">${esc(r.name)}</text>`});
-  hm.pins.forEach((pn,i)=>{const sel=hSel&&hSel.k==="pin"&&hSel.id===pn.id,x=pn.x*U,y=pn.y*U;
+  const shopL=hm.locked&&LAY()==="shop";
+  if(shopL)hm.shop.forEach(sp=>{if(sp.x==null)return;const x=sp.x*U,y=sp.y*U,open=sp.items.filter(t=>!t.done).length,all=!open&&sp.items.length;
+    out+=`<g data-k="spin" data-id="${sp.id}" style="cursor:pointer"><path d="M${x} ${y}l-5-6h-11l2-22h28l2 22h-11z" style="fill:${all?"var(--soft)":"var(--ink)"};stroke:#fff;stroke-width:2;stroke-linejoin:round"/><path d="M${x-8} ${y-28}a8 6 0 0 1 16 0" style="fill:none;stroke:${all?"var(--soft)":"var(--ink)"};stroke-width:3;stroke-linecap:round"/><text x="${x}" y="${y-12}" text-anchor="middle" style="fill:var(--bg2);font-size:14px;font-weight:800">${all?"✓":open}</text></g>`});
+  else hm.pins.forEach((pn,i)=>{const sel=hSel&&hSel.k==="pin"&&hSel.id===pn.id,x=pn.x*U,y=pn.y*U;
     out+=`<g data-k="pin" data-id="${pn.id}" style="cursor:pointer;${hm.locked?"":"opacity:.3;pointer-events:none"}"><path d="M${x} ${y}c-7-9-12-14-12-20a12 12 0 0 1 24 0c0 6-5 11-12 20z" style="fill:${pDone(pn)?"var(--soft)":"#e07b24"};stroke:${sel?"var(--ink)":"#fff"};stroke-width:${sel?3:2}"/><text x="${x}" y="${y-17}" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:800">${pDone(pn)?"✓":i+1}</text>${pToday(pn)&&!pDone(pn)?`<circle cx="${x}" cy="${y-20}" r="17" style="fill:none;stroke:#e07b24;stroke-width:2;stroke-dasharray:3 3"/>`:""}</g>`});
   if(drag&&drag.k==="new")out+=`<rect x="${Math.min(drag.x0,drag.x1)*U}" y="${Math.min(drag.y0,drag.y1)*U}" width="${Math.abs(drag.x1-drag.x0)*U}" height="${Math.abs(drag.y1-drag.y0)*U}" style="fill:var(--tint);fill-opacity:.6;stroke:#e07b24;stroke-width:3;stroke-dasharray:8 5"/>`;
   if(!hm.rooms.length&&!hm.items.length)out+=`<text x="${(px+vw/2)*U}" y="${(py+vh/2)*U-10}" text-anchor="middle" style="font-size:18px;fill:var(--soft)">Planın boş. “Oda çiz” ile bir oda çiz</text><text x="${(px+vw/2)*U}" y="${(py+vh/2)*U+16}" text-anchor="middle" style="font-size:15px;fill:var(--soft)">ya da sağdaki “Örnek ev planı” düğmesine bas.</text>`;
@@ -531,10 +539,44 @@ function inlineEdit(id){
 function renderPins(){
   if(inlineOn)return;
   const hm=H_(),L=$("pinList");if(!L)return;
+  const shop=hm.locked&&LAY()==="shop";
+  document.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.layer===LAY()));
+  $("layerHint").textContent=LAY()==="shop"?"Plana dokunup orada ne lazım olduğunu yaz: mutfağa deterjan, banyoya şampuan gibi. Çantaya dokununca listesini açarsın.":"Plana dokunarak not iğnele. Boş yerden sürükleyerek planı kaydırabilirsin, iğneyi sürükleyip yerini değiştirebilirsin.";
+  $("pinsTitle").textContent=shop?"Alışveriş ve ihtiyaçlar":"Evde yapılacaklar";
+  $("pinsDesc").textContent=shop?"Plana koyduğun ihtiyaçlar odaya göre gruplanır. Aldıkça işaretle. Yeri önemli değilse buradan da ekleyebilirsin.":"Plan üzerinde yeri olan notların, odaya göre gruplanır. Yazıya iki kez dokunarak ya da kalem düğmesiyle düzenleyebilirsin.";
+  $("pinClean").textContent=shop?"Alınanları kaldır":"Bitenleri kaldır";$("shopCopy").hidden=!shop;
+  if(shop){renderShop(L);return}
   if(!hm.pins.length){L.innerHTML=`<p class="muted">Henüz not yok. Planı kaydettikten sonra, yapılacak şeyin olduğu yere dokunup not iğnele. Örneğin mutfağa “Bulaşıkları yerleştir”.</p>`;return}
   const groups={};hm.pins.forEach((pn,i)=>{const r=roomAt(pn.x,pn.y),k=r?r.name:"Odasız";(groups[k]=groups[k]||[]).push([pn,i])});
   L.innerHTML=Object.entries(groups).map(([k,arr])=>`<div class="pgroup">${esc(k)}</div><ul>${arr.map(([pn,i])=>`<li class="${pDone(pn)?"done":""}${hSel&&hSel.id===pn.id?" sel":""}${inPlan(pn)?" inplan":""}"><button class="chk" data-pd="${pn.id}" aria-label="${esc(pn.text)} yapıldı" aria-pressed="${pDone(pn)}"><span class="bx">${pDone(pn)?SCRIB:""}</span></button><button class="pt" data-ps="${pn.id}">${i+1}. ${esc(pn.text)}${pWhen(pn)?`<span class="when${pToday(pn)?" today":""}${pLate(pn)?" late":""}">${esc(pWhen(pn))}${pLate(pn)?" · gecikti":""}</span>`:""}${inPlan(pn)?`<span class="when">☀︎ Rutinde: ${esc(inPlan(pn))}</span>`:""}</button><span class="pacts"><button class="addp" data-pe="${pn.id}" aria-label="${esc(pn.text)} düzenle" title="Düzenle">${ic("edit")}</button><button class="addp" data-tp="${pn.id}" aria-label="${esc(pn.text)} rutine ekle" title="Rutine ekle">☀︎+</button></span></li>`).join("")}</ul>`).join("");
 }
+function shopRoom(sp){if(sp.x==null)return"Yeri belli değil";const r=roomAt(sp.x,sp.y);return r?r.name:"Odasız"}
+const splitItems=v=>v.split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean).map(text=>({id:uid(),text,done:false}));
+function shopLoose(){const hm=H_();let sp=hm.shop.find(x=>x.x==null);if(!sp){sp={id:uid(),x:null,y:null,items:[]};hm.shop.push(sp)}return sp}
+function renderShop(L){const hm=H_(),groups={};hm.shop.forEach(sp=>sp.items.forEach(it=>{const k=shopRoom(sp);(groups[k]=groups[k]||[]).push([sp,it])}));
+  const n=hm.shop.reduce((a,sp)=>a+sp.items.filter(t=>!t.done).length,0);
+  L.innerHTML=`<form class="shopq" id="shopQ"><input type="text" id="shopQin" placeholder="Ne lazım? (virgülle birden fazla)" aria-label="İhtiyaç ekle"><button class="btn main" type="submit">Ekle</button></form>`+
+  (Object.keys(groups).length?`<p class="muted" style="margin:4px 0">${n?n+" şey alınacak":"Hepsi alındı ✓"}</p>`+Object.entries(groups).map(([k,arr])=>`<div class="pgroup">${esc(k)}</div><ul>${arr.map(([sp,it])=>`<li class="${it.done?"done":""}"><button class="chk" data-sd="${sp.id}:${it.id}" aria-label="${esc(it.text)} alındı" aria-pressed="${it.done}"><span class="bx">${it.done?SCRIB:""}</span></button><button class="pt" data-so="${sp.id}">${esc(it.text)}</button><button class="sx" data-sdel="${sp.id}:${it.id}" aria-label="${esc(it.text)} sil">×</button></li>`).join("")}</ul>`).join(""):`<p class="muted">Liste boş. Plana dokunup bir odaya ihtiyaç ekle ya da yukarıya yaz.</p>`);
+  $("shopQ").onsubmit=e=>{e.preventDefault();const v=$("shopQin").value;const its=splitItems(v);if(!its.length)return;shopLoose().items.push(...its);save();renderPlan();const i=$("shopQin");i&&i.focus();toast(its.length+" şey listeye eklendi")}}
+function shopFind(ref){const [a,b]=ref.split(":"),sp=H_().shop.find(x=>x.id===a);return [sp,sp&&sp.items.find(x=>x.id===b)]}
+function shopAdd(x,y){const r=roomAt(x,y);
+  df.innerHTML=`<h3 style="font-size:22px">${esc(r?r.name+": ne lazım?":"Burada ne lazım?")}</h3><input type="text" id="askIn" placeholder="Örneğin: bulaşık deterjanı, sünger" style="margin-top:12px"><p class="muted" style="margin:6px 0 0">Birden fazlaysa virgülle ayır.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" value="no">Vazgeç</button><button class="btn main" value="ok">Listeye ekle</button></div>`;
+  dlg.onclose=()=>{if(dlg.returnValue!=="ok")return;const its=splitItems($("askIn").value);if(!its.length)return;H_().shop.push({id:uid(),x,y,items:its});save();renderPlan();toast(its.length+" şey alışveriş listesine eklendi")};
+  dlg.returnValue="";dlg.showModal();setTimeout(()=>$("askIn").focus(),50)}
+function shopDialog(sp){const draw=()=>{const r=shopRoom(sp);
+  df.innerHTML=`<h3 style="font-size:22px">${esc(r)}: alışveriş</h3><ul class="slist">${sp.items.map(it=>`<li class="${it.done?"done":""}"><button type="button" class="chk" data-sdd="${it.id}" aria-pressed="${it.done}" aria-label="${esc(it.text)} alındı"><span class="bx">${it.done?SCRIB:""}</span></button><span>${esc(it.text)}</span><button type="button" class="sx" data-sdx="${it.id}" aria-label="${esc(it.text)} sil">×</button></li>`).join("")}</ul>
+  <div class="shopq"><input type="text" id="sdIn" placeholder="Buraya bir şey daha ekle" aria-label="Ekle"><button type="button" class="btn" id="sdAdd">Ekle</button></div>
+  <div class="row" style="margin-top:14px;justify-content:space-between"><button type="button" class="btn ghost" id="sdDel">Bu çantayı sil</button><button class="btn main" value="ok">Tamam</button></div>`};
+  const add=()=>{const its=splitItems($("sdIn").value);if(!its.length)return;sp.items.push(...its);draw();save();renderPlan();setTimeout(()=>$("sdIn").focus(),20)};
+  draw();
+  df.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.sdd){const it=sp.items.find(x=>x.id===b.dataset.sdd);if(it){it.done=!it.done;save();draw();renderPlan()}return}
+    if(b.dataset.sdx){sp.items=sp.items.filter(x=>x.id!==b.dataset.sdx);save();draw();renderPlan();return}
+    if(b.id==="sdAdd"){add();return}
+    if(b.id==="sdDel"){const hm=H_(),bk=sp;hm.shop=hm.shop.filter(x=>x!==sp);save();dlg.close();renderPlan();toast("Çanta silindi",()=>{hm.shop.push(bk);save();renderPlan()});return}};
+  df.onkeydown=e=>{if(e.target.id==="sdIn"&&e.key==="Enter"){e.preventDefault();add()}};
+  dlg.onclose=()=>{df.onclick=null;df.onkeydown=null;if(!sp.items.length){H_().shop=H_().shop.filter(x=>x!==sp);save()}renderPlan()};
+  dlg.returnValue="";dlg.showModal()}
 function svgPt(e){const S=$("plan"),m=S.getScreenCTM().inverse(),pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return{x:pt.x/U,y:pt.y/U}}
 const snap=(v,s=.5)=>Math.round(v/s)*s;
 function askText(title,val,cb){
@@ -542,10 +584,10 @@ function askText(title,val,cb){
   dlg.onclose=()=>{if(dlg.returnValue==="ok"){const v=$("askIn").value.trim();if(v)cb(v)}};dlg.returnValue="";dlg.showModal();setTimeout(()=>{const i=$("askIn");i.focus();i.select()},50);
 }
 function samplePlan(){
-  const keep=(state.home&&state.home.pins)||[];
+  const keep=(state.home&&state.home.pins)||[],keepS=(state.home&&state.home.shop)||[];
   const R=(name,x,y,w,hh)=>({id:uid(),name,x,y,w,h:hh}),I=(t,x,y,r=0)=>({id:uid(),t,x,y,r});
   state.home={rooms:[R("Salon",1,1,16,14),R("Mutfak",17,1,11,9),R("Banyo",28,1,9,9),R("Koridor",17,10,20,4),R("Yatak odam",17,14,12,12),R("Yatak odası 2",1,15,16,11)],
-    locked:false,items:[I("sofa",3,2),I("table",9,8),I("plant",14.5,2),I("window",6,.75),I("counter",18,1.5),I("stove",22,1.5),I("sink",24.5,1.5),I("fridge",18,7.5),I("table",22,5.5),I("toilet",34.5,1.5),I("sink",30,1.5),I("shower",34.2,7.3),I("washer",29.5,7.5),I("door",17,10.5),I("door",28.5,10),I("bed",23.5,19.5),I("wardrobe",18,14.5),I("desk",18,23.5),I("bed",2,20),I("wardrobe",12,15.5),I("door",21,14),I("door",13,15)],pins:keep};
+    locked:false,items:[I("sofa",3,2),I("table",9,8),I("plant",14.5,2),I("window",6,.75),I("counter",18,1.5),I("stove",22,1.5),I("sink",24.5,1.5),I("fridge",18,7.5),I("table",22,5.5),I("toilet",34.5,1.5),I("sink",30,1.5),I("shower",34.2,7.3),I("washer",29.5,7.5),I("door",17,10.5),I("door",28.5,10),I("bed",23.5,19.5),I("wardrobe",18,14.5),I("desk",18,23.5),I("bed",2,20),I("wardrobe",12,15.5),I("door",21,14),I("door",13,15)],pins:keep,shop:keepS};
   hSel=null;save();showPhase();renderPlan();
 }
 function homeBind(){
@@ -560,6 +602,7 @@ function homeBind(){
     if(panMode&&k!=="rs"){startPan(false);return}
     if(hm.locked){
       if(bub&&k!=="pin"){if(bub.mode==="hover"){bub=null;$("bubble").hidden=true}else{closeBubble();return}}
+      if(k==="spin"){const o=hm.shop.find(x=>x.id===id);if(!o)return;drag={k,o,dx:P.x-o.x,dy:P.y-o.y,moved:false};S.setPointerCapture(e.pointerId);return}
       if(k==="pin"){const o=hm.pins.find(x=>x.id===id);if(!o)return;hSel={k,id};drag={k,o,dx:P.x-o.x,dy:P.y-o.y,moved:false};S.setPointerCapture(e.pointerId);renderPlan();return}
       startPan(true);return}
     if(k==="pin")return;
@@ -582,7 +625,7 @@ function homeBind(){
     if(drag.k==="is"){const o=drag.o,a=-(o.r||0)*Math.PI/180,dx=P.x-drag.cx,dy=P.y-drag.cy,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);
       const w=Math.max(.5,snap(2*Math.abs(lx),.25)),hh=Math.max(.5,snap(2*Math.abs(ly),.25));if(w!==o.w||hh!==o.h){o.w=w;o.h=hh;o.x=drag.cx-w/2;o.y=drag.cy-hh/2;renderPlan()}return}
     if(drag.k==="rs"){drag.o.w=Math.max(2,snap(P.x-drag.o.x));drag.o.h=Math.max(2,snap(P.y-drag.o.y));renderPlan();return}
-    const s=drag.k==="pin"?.25:.5,nx=snap(P.x-drag.dx,s),ny=snap(P.y-drag.dy,s);
+    const s=drag.k==="pin"||drag.k==="spin"?.25:.5,nx=snap(P.x-drag.dx,s),ny=snap(P.y-drag.dy,s);
     if(nx!==drag.o.x||ny!==drag.o.y){drag.o.x=nx;drag.o.y=ny;drag.moved=true;renderPlan()}
   });
   const end=()=>{
@@ -592,6 +635,7 @@ function homeBind(){
       if(!d.tap)return;
       const hm=H_();
       if(hm.locked){const x=Math.round(d.P0.x*4)/4,y=Math.round(d.P0.y*4)/4,r=roomAt(x,y);
+        if(LAY()==="shop"){shopAdd(x,y);return}
         askPin(r?r.name+": burada ne yapacaksın?":"Burada ne yapacaksın?",null,v=>{const pn={id:uid(),x,y,done:false,...v};hm.pins.push(pn);hSel={k:"pin",id:pn.id};save();renderPlan()})}
       else{hSel=null;renderPlan()}
       return}
@@ -599,6 +643,7 @@ function homeBind(){
       if(w>=2&&hh>=2)askText("Odanın adı","Oda",v=>{const r={id:uid(),name:v,x,y,w,h:hh};H_().rooms.push(r);hSel={k:"room",id:r.id};save();setMode("sel");renderPlan()});
       renderPlan();return}
     if(d.k==="pin"&&!d.moved&&H_().locked){pinTap(d.o);return}
+    if(d.k==="spin"&&!d.moved){shopDialog(d.o);return}
     if(d.k==="pin"&&d.moved&&bub)placeBubble();
     if(d.moved||d.k==="rs"||d.k==="is")save();
   };
@@ -617,6 +662,13 @@ function homeBind(){
     if(b.id==="panBtn"){if(vLock()){toast("Görünüm sabit. Değiştirmek için kilidi aç.");return}panMode=!panMode;b.setAttribute("aria-pressed",panMode);renderPlan();toast(panMode?"Kaydırma modu açık: planı sürükleyerek gez.":"Kaydırma modu kapandı.");return}
     if(b.id==="centerBtn"){if(vLock()){toast("Görünüm sabit. Değiştirmek için kilidi aç.");return}fitPlan();save();renderPlan();return}
     if(b.dataset.mode){setMode(b.dataset.mode);return}
+    if(b.dataset.layer){if(bub)closeBubble();hm.layer=b.dataset.layer;hSel=null;save();renderPlan();return}
+    if(b.dataset.sd){const [sp,it]=shopFind(b.dataset.sd);if(it){it.done=!it.done;if(it.done)toast("Alındı ✓");save();renderPlan()}return}
+    if(b.dataset.sdel){const [sp,it]=shopFind(b.dataset.sdel);if(it){sp.items=sp.items.filter(x=>x!==it);if(!sp.items.length)hm.shop=hm.shop.filter(x=>x!==sp);save();renderPlan();toast("“"+it.text+"” silindi",()=>{if(!hm.shop.includes(sp))hm.shop.push(sp);sp.items.push(it);save();renderPlan()})}return}
+    if(b.dataset.so){const sp=hm.shop.find(x=>x.id===b.dataset.so);if(sp)shopDialog(sp);return}
+    if(b.id==="shopCopy"){const g={};hm.shop.forEach(sp=>sp.items.filter(t=>!t.done).forEach(t=>{const k=shopRoom(sp);(g[k]=g[k]||[]).push(t.text)}));const txt="Alışveriş listesi\n"+Object.entries(g).map(([k,a])=>k+":\n"+a.map(x=>"- "+x).join("\n")).join("\n");
+      if(!Object.keys(g).length){toast("Alınacak bir şey yok.");return}
+      (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Liste kopyalandı. WhatsApp'a ya da notlarına yapıştırabilirsin."),()=>{askText("Listeyi buradan kopyala",txt.replace(/\n/g," · "),()=>{})});return}
     if(b.dataset.ft){hType=b.dataset.ft;renderPalette();return}
     if(b.dataset.tp){const pn=hm.pins.find(x=>x.id===b.dataset.tp);if(pn)toPlanDialog(pn);return}
     if(b.dataset.pe){const pn=hm.pins.find(x=>x.id===b.dataset.pe);if(pn)askPin("Notu düzenle",pn,v=>{pn.text=v.text;pn.date=v.date;pn.days=v.days;pn.time=v.time;save();renderPlan()});return}
@@ -626,9 +678,10 @@ function homeBind(){
     if(b.dataset.pd){const pn=hm.pins.find(x=>x.id===b.dataset.pd);if(pn){const dn=pToggle(pn);if(dn)toast("Aferin! Bir iş daha bitti ✓");syncRun(pn,dn);save();renderPlan()}return}
     if(b.id==="savePlanBtn"){if(!hm.rooms.length){toast("Önce en az bir oda çiz.");return}hm.locked=true;hSel=null;setMode("sel");save();showPhase();renderPlan();toast("Planın kaydedildi ✓ Şimdi notlarını iğneleyebilirsin.");return}
     if(b.id==="editPlanBtn"){hm.locked=false;hSel=null;save();showPhase();renderPlan();return}
-    if(b.id==="pinClean"){hm.pins=hm.pins.filter(x=>isRec(x)||!x.done);save();renderPlan();return}
+    if(b.id==="pinClean"){if(hm.locked&&LAY()==="shop"){const bk=JSON.stringify(hm.shop);let n=0;hm.shop.forEach(sp=>{const k=sp.items.length;sp.items=sp.items.filter(t=>!t.done);n+=k-sp.items.length});hm.shop=hm.shop.filter(sp=>sp.items.length);save();renderPlan();toast(n?n+" alınan şey listeden kalktı":"Kaldırılacak alınmış şey yok",n?()=>{hm.shop=JSON.parse(bk);save();renderPlan()}:undefined);return}
+      hm.pins=hm.pins.filter(x=>isRec(x)||!x.done);save();renderPlan();return}
     if(b.id==="samplePlanBtn"){if(hm.rooms.length)askConfirm("Mevcut planın örnek planla değişsin mi?",samplePlan);else samplePlan();return}
-    if(b.id==="clearPlanBtn"){askConfirm("Ev planındaki her şey silinsin mi?",()=>{state.home={rooms:[],items:[],pins:[]};hSel=null;save();showPhase();renderPlan()});return}
+    if(b.id==="clearPlanBtn"){askConfirm("Ev planındaki her şey silinsin mi?",()=>{state.home={rooms:[],items:[],pins:[],shop:(state.home&&state.home.shop||[]).filter(x=>x.x==null)};hSel=null;save();showPhase();renderPlan()});return}
     const o=findSel();if(!o||!b.dataset.hact)return;
     if(b.dataset.hact==="del"){const key=hSel.k==="room"?"rooms":hSel.k==="item"?"items":"pins";hm[key]=hm[key].filter(x=>x.id!==o.id);hSel=null}
     if(b.dataset.hact==="dup"){const c={...o,id:uid(),x:o.x+1,y:o.y+1};hm.items.push(c);hSel={k:"item",id:c.id};save();renderPlan();toast("Kopyası eklendi, sürükleyip yerleştir ✓");return}
@@ -670,7 +723,7 @@ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 
 rotate:'<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
 front:'<path d="M5 3.5h14M12 21V8M7 12l5-5 5 5"/>',
 back:'<path d="M5 20.5h14M12 3v13M7 12l5 5 5-5"/>',
-vlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',vunlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+vlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',vunlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 target:'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 house:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-5h4v5"/>',
