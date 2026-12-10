@@ -247,7 +247,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
     <aside class="card">
       <h3>Nasıl çalışır?</h3>
       <p class="muted" style="margin-top:0">Her adımın yanındaki saat, o adımı <b>tamamlamak istediğin saat</b>. “Günü başlat” dediğinde zaman kendiliğinden akar; sakin modda saniyeleri görmezsin, sadece ne kadar vaktin kaldığını tatlı bir dille söyler (sayıları istersen üstteki düğmeyle aç); süre dolunca hafif bir zil çalar ve bir sonrakine geçer. Erken bitirirsen ✓ işaretle, hemen sıradakine geçsin.</p>
-      <p class="muted" style="font-size:13px">Sürüm: 10 Aralık 2026 (c) · bugünü tamamladım, geçmiş koruma</p>
+      <p class="muted" style="font-size:13px">Sürüm: 10 Aralık 2026 (d) · geçmiş günleri tamamla, geri al</p>
       <p class="muted">Adında “duş” geçen bir adım varsa, banyo ve mutfak tamamlanmadan sana nazikçe hatırlatır. “İş haftamı kur” duş sabahlarından önceki akşama temizliği koyar, sabah sadece hızlı bir kontrol kalır.</p>
       <div class="row">
         <div class="wake" style="flex-basis:100%"><label>Uyanma saatim <input type="time" id="wakeIn" aria-label="Uyanma saati"></label><label>Duş sabahları <input type="time" id="wakeSh" aria-label="Duş sabahı uyanma saati"></label><span class="muted">Pazar hariç</span></div>
@@ -1093,14 +1093,20 @@ document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closes
 document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){const {n,d}=setTodayTime(r,id,t.value);if(r.later)delete r.later[id];lastCur=null;save();
   toast(n?"Bugün için "+t.value+". Sonraki "+n+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı, sıra aynı.":"Bugün için "+t.value+" olarak ayarlandı")}render()});
 document.addEventListener("keydown",e=>{const t=e.target;if(t.dataset&&t.dataset.ovt){if(e.key==="Enter"){e.preventDefault();t.blur()}if(e.key==="Escape"){t.value="";t.blur()}}});
-function addBulk(){const L=$("list"),r=run();if(!L||!r||sel!==todayIdx()||listEdit)return;
-  const mk={};sorted(sel).forEach(t=>{if(t.mark)mk[t.id]=t.mark});const lis=[...L.children].filter(li=>li.dataset.row&&!li.classList.contains("later"));
+function dayRunFor(i,create){if(i===todayIdx())return run();const k=pastKey(i);if(!k)return null;if(!state.runs[k]&&create)state.runs[k]={startedAt:Date.now(),done:{},snap:sorted(i).map(t=>({id:t.id,name:t.name,end:t.end,ord:t.ord,...(t.mark?{mark:t.mark}:{}),...(t.wake?{wake:true}:{})}))};return state.runs[k]||null}
+function daySteps(i,r){return i===todayIdx()?sortedRun(i,true).filter(x=>!x._skip):histList(i,{r}).filter(x=>!x._skip)}
+function addBulk(){const L=$("list");if(!L||listEdit)return;const T=sel===todayIdx(),r=T?run():dayRunFor(sel,false);if(T&&!r)return;if(!T&&!pastKey(sel))return;
+  const lis=[...L.children].filter(li=>li.dataset.row&&!li.classList.contains("later"));if(!lis.length)return;
   const open=i=>lis.slice(0,i).some(li=>!li.classList.contains("done")&&!li.classList.contains("skipped"));
-  const put=(i,kind,label)=>{if(i<=0||!open(i))return;const b=document.createElement("li");b.className="bulk";b.innerHTML=`<button type="button" class="bulkbtn" data-bulk="${lis[i].dataset.row}">${ic("checks")}<span>${label}</span></button>`;L.insertBefore(b,lis[i])};
-  let li=lis.findIndex(x=>mk[x.dataset.row]==="lunch");if(li<0)li=lis.findIndex(x=>(x.querySelector(".tm")?.textContent||"").match(/(\d{2}):\d{2}\s*$/)?.[1]>="12");
-  const ci=lis.findIndex(x=>x.classList.contains("cur"));
-  if(ci>0&&ci!==li)put(ci,"now","Buraya kadar hepsi tamam");if(li>0)put(li,"lunch","Öğleden öncekiler tamam");
-  if(open(lis.length)){const b=document.createElement("li");b.className="bulk allday";b.innerHTML=`<button type="button" class="bulkbtn main" data-bulk="ALL">${ic("checks")}<span>Bugünü tamamladım</span></button>`;const tail=[...L.children].reverse().find(x=>x.dataset.row);tail?tail.after(b):L.append(b)}}
+  const mkBtn=(cls,attr,label)=>{const b=document.createElement("li");b.className="bulk "+cls;b.innerHTML=`<button type="button" class="bulkbtn${cls==="allday"?" main":""}" ${attr}>${ic("checks")}<span>${label}</span></button>`;return b};
+  if(T){const mk={};sorted(sel).forEach(t=>{if(t.mark)mk[t.id]=t.mark});
+    const put=(i,label)=>{if(i<=0||!open(i))return;L.insertBefore(mkBtn("",`data-bulk="${lis[i].dataset.row}" data-bday="${sel}"`,label),lis[i])};
+    let li=lis.findIndex(x=>mk[x.dataset.row]==="lunch");if(li<0)li=lis.findIndex(x=>(x.querySelector(".tm")?.textContent||"").match(/(\d{2}):\d{2}\s*$/)?.[1]>="12");
+    const ci=lis.findIndex(x=>x.classList.contains("cur"));if(ci>0&&ci!==li)put(ci,"Buraya kadar hepsi tamam");if(li>0)put(li,"Öğleden öncekiler tamam")}
+  const tail=[...L.children].reverse().find(x=>x.dataset.row),add=el=>{const t=[...L.children].reverse().find(x=>x.classList.contains("bulk")&&x.classList.contains("tailbtn"))||tail;t.after(el)};
+  if(open(lis.length)){const b=mkBtn("allday tailbtn",`data-bulk="ALL" data-bday="${sel}"`,T?"Bugünü tamamladım":"Bu günü tamamladım");add(b)}
+  if(r&&r.bulk&&r.bulk.ids&&r.bulk.ids.length){const b=mkBtn("tailbtn",`data-bundo="${sel}"`,"Son toplu işareti geri al ("+r.bulk.ids.length+" adım)");b.querySelector("svg")?.remove();add(b)}}
+function bulkUndo(i){const r=dayRunFor(i,false);if(!r||!r.bulk)return;r.bulk.ids.forEach(id=>unDone(r,id));delete r.bulk;lastCur=null;save();render();toast("Geri alındı, işaretler kaldırıldı")}
 function markWork(){const L=$("list");if(!L)return;L.querySelectorAll(".wkhead").forEach(x=>x.remove());
   const mk={};[...state.days[sel],...(EXT()[dkFor(sel)]||[])].forEach(t=>{if(t.mark)mk[t.id]=t.mark});
   const lis=[...L.children].filter(li=>li.dataset.row),si=lis.findIndex(li=>mk[li.dataset.row]==="start");let ei=-1;lis.forEach((li,i)=>{if(i>si&&mk[li.dataset.row]==="end")ei=i});
@@ -1241,9 +1247,12 @@ document.addEventListener("click",e=>{
     const tk=dkFor((todayIdx()+1)%7),E=EXT();(E[tk]=E[tk]||[]).push({id:uid(),name:t.name,end:t._ov||t.end,once:true,...(t.pinId?{pinId:t.pinId}:{})});
     if(r.later)delete r.later[id];r.skip=r.skip||{};r.skip[id]=true;lastCur=null;save();render();toast("“"+t.name+"” yarının planına eklendi");return}
   if(b.dataset.unskip){const r=run();if(r&&r.skip){const id=b.dataset.unskip;delete r.skip[id];const tk=dkFor((todayIdx()+1)%7),t=sortedRun(todayIdx(),true).find(x=>x.id===id),E=EXT();if(t&&E[tk]){const i=E[tk].findIndex(x=>x.once&&x.name===t.name);if(i>=0)E[tk].splice(i,1)}save();render();toast("Ertelemeyi geri aldın")}return}
-  if(b.dataset.bulk){const r=run();if(!r)return;const all=b.dataset.bulk==="ALL",ts=sortedRun(todayIdx()).filter(x=>all||!x._later),i=all?ts.length:ts.findIndex(x=>x.id===b.dataset.bulk);if(i<0)return;const now=Date.now(),got=[];
-    ts.slice(0,i).forEach(t=>{if(!r.done[t.id]&&!(r.skip||{})[t.id]){r.done[t.id]=now;if(r.un)delete r.un[t.id];got.push(t.id);if(state.home)state.home.pins.forEach(pn=>{if(sameTask(t,pn)&&!pDone(pn))pToggle(pn)})}});
-    lastCur=null;save();render();if(all)setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},400);toast((all?"Bugün bitti! ":"")+got.length+" adım tamamlandı olarak işaretlendi ✓"+(all?"":" Saatlerin değişmedi."),()=>{got.forEach(id=>unDone(r,id));lastCur=null;save();render();toast("Geri alındı")});return}
+  if(b.dataset.bundo!==undefined){bulkUndo(+b.dataset.bundo);return}
+  if(b.dataset.bulk){const di=+b.dataset.bday,T=di===todayIdx(),r=dayRunFor(di,true);if(!r)return;const all=b.dataset.bulk==="ALL",ts=daySteps(di,r).filter(x=>all||!x._later),i=all?ts.length:ts.findIndex(x=>x.id===b.dataset.bulk);if(i<0)return;const now=Date.now(),got=[];
+    ts.slice(0,i).forEach(t=>{if(!r.done[t.id]){r.done[t.id]=now;if(r.un)delete r.un[t.id];got.push(t.id);if(T&&state.home)state.home.pins.forEach(pn=>{if(sameTask(t,pn)&&!pDone(pn))pToggle(pn)})}});
+    if(!got.length)return;r.bulk={ids:got,at:now};lastCur=null;save();render();
+    if(all&&T)setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},400);
+    toast((all?(T?"Bugün bitti! ":DAYS[di]+" tamamlandı. "):"")+got.length+" adım işaretlendi ✓ Geri almak istersen listenin altındaki düğmeyi kullan.",()=>bulkUndo(di));return}
   if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=sorted(todayIdx()).find(x=>x.id===id);if(st&&state.home){const will=!r.done[id];let n=0;state.home.pins.filter(pn=>sameTask(st,pn)).forEach(pn=>{if(pDone(pn)!==will){pToggle(pn);n++}});if(n)setTimeout(()=>toast(will?"Ev planındaki aynı iş de tamamlandı ✓":"Ev planındaki işin işareti de kaldırıldı"),900)}}let shMsg="";if(r.done[id]){unDone(r,id);const pv=r.prevOv&&r.prevOv[id];if(pv){r.ov=r.ov||{};Object.entries(pv).forEach(([k,v])=>{if(v==null)delete r.ov[k];else r.ov[k]=v});delete r.prevOv[id]}}else{r.done[id]=Date.now();
     {const k=sortedRun(todayIdx(),true).find(x=>x.id===id),hm=nowHM();if(k&&!k._later&&!k.mark&&k.end!==hm&&Math.abs(toM(hm)-toM(k.end))<=180){const {n,d,prev}=setTodayTime(r,id,hm);(r.prevOv=r.prevOv||{})[id]=prev;shMsg=" Bitirme saatin "+hm+"."+shiftMsg(n,d)}}{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)]+shMsg)}lastCur=null;save();render();return}
   if(b.id==="startBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}keepAwake();playIntro(()=>{const r=state.runs[dateKey()]={startedAt:Date.now(),done:{}};prune();
@@ -1254,7 +1263,7 @@ document.addEventListener("click",e=>{
   if(b.id==="pvOutro"){playOutro(true);return}
   if(b.dataset.pv){playIntro(null,b.dataset.pv,true);return}
   if(b.id==="skipIntro"){endIntro&&endIntro();return}
-  if(b.id==="stopBtn"||b.id==="resetBtn"){askConfirm(b.id==="stopBtn"?"Bugünün sayacı durdurulsun mu? İşaretlediklerin sıfırlanır.":"Gün baştan başlatılsın mı?",()=>{delete state.runs[dateKey()];lastCur=null;save();render()});return}
+  if(b.id==="stopBtn"||b.id==="resetBtn"){askConfirm(b.id==="stopBtn"?"Bugünün sayacı durdurulsun mu? İşaretlediklerin sıfırlanır.":"Gün baştan başlatılsın mı? İşaretlerin sıfırlanır.",()=>{(state.resetRuns=state.resetRuns||{})[dateKey()]=Date.now();delete state.runs[dateKey()];lastCur=null;save();render()});return}
   if(b.id==="moveBtn"){moveDialog();return}
   if(b.id==="mvCopy"){const t=$("mvOut");t.select();navigator.clipboard.writeText(t.value).then(()=>toast("Kod kopyalandı ✓ Şimdi diğer cihazda yapıştır."),()=>toast("Kopyalanamadı, kutudaki kodu elle seç ve kopyala."));return}
   if(b.id==="testBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}const s=state.sound;state.sound=true;alertStep();state.sound=s;toast(navigator.vibrate?"Zil ve titreşim gönderildi. Hissetmediysen telefonun sessizde olabilir.":"Zil çaldı. Bu telefonun tarayıcısı titreşime izin vermiyor (iPhone'da böyle).");return}
@@ -1378,7 +1387,7 @@ $("wdBox").addEventListener("click",e=>{const b=e.target.closest("[data-wd]");if
   else{let n=0;WMK.forEach(m=>{if(state.days[d].some(t=>t.mark===m))return;const tp=tpl[m]||{name:WDEF[m][0],end:m==="start"?state.work.start||WDEF[m][1]:m==="end"?state.work.end||WDEF[m][1]:WDEF[m][1]};state.days[d].push({id:uid(),name:tp.name,end:tp.end,mark:m});n++});state.work.days=[...wd,d].sort();save();render();toast(DAYS[d]+" mesai günü oldu"+(n?", "+n+" mesai adımı eklendi.":"."))}});
 const noWake=()=>!state.days.some(d=>d.some(t=>t.wake));
 if(noWake())applyWake();
-const BUILD="2026-12-10c";
+const BUILD="2026-12-10d";
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=t.match(/const BUILD="([^"]+)"/);if(!m||m[1]===BUILD)return;if(sessionStorage.getItem("upd")===m[1])return;sessionStorage.setItem("upd",m[1]);save();location.replace(location.pathname+"?v="+m[1]+location.hash)}).catch(()=>{})}
 checkUpdate();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 paintBg();{let pt=0;addEventListener("resize",()=>{clearTimeout(pt);pt=setTimeout(paintBg,250)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBg);new MutationObserver(paintBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}
@@ -1388,11 +1397,16 @@ const FBCFG={apiKey:"AIzaSyCCpqef3wBkqxhCr259s5KqqOqfKLiQTHg",authDomain:"adhd-i
 var fb={on:!window.claude&&!/claude\.ai|claudeusercontent/.test(location.hostname)&&location.protocol.startsWith("http"),auth:null,db:null,doc:null,user:null,t:null,pending:null,unsub:null};
 function refreshAll(){try{$("wakeIn").value=state.wake.time;$("wakeSh").value=state.wake.shower||"05:14";setCalmBtn();$("snd").innerHTML=state.sound?ic("bell")+"Ses açık":ic("belloff")+"Ses kapalı";render();renderJournal();if(!$("pgHome").hidden){showPhase();renderPlan()}}catch(e){}}
 function busyUI(){const a=document.activeElement;return dlg.open||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
-function mergeRuns(a,b){const out=JSON.parse(JSON.stringify(b||{}));Object.entries(a||{}).forEach(([k,ra])=>{const rb=out[k];if(!rb){out[k]=JSON.parse(JSON.stringify(ra));return}
-    rb.done=rb.done||{};rb.un=rb.un||{};const ad=ra.done||{},au=ra.un||{};new Set([...Object.keys(ad),...Object.keys(au),...Object.keys(rb.done),...Object.keys(rb.un)]).forEach(id=>{const dT=Math.max(+ad[id]||0,+rb.done[id]||0),uT=Math.max(+au[id]||0,+rb.un[id]||0);if(uT)rb.un[id]=uT;if(dT&&dT>uT)rb.done[id]=dT;else delete rb.done[id]});
-    if(ra.startedAt&&(!rb.startedAt||ra.startedAt<rb.startedAt))rb.startedAt=ra.startedAt;if(!rb.snap&&ra.snap)rb.snap=ra.snap;["ov","skip","later","hide","prevOv"].forEach(f=>{if(ra[f])rb[f]=Object.assign({},ra[f],rb[f]||{})})});return out}
-function applyRemote(s){s.runs=mergeRuns(state.runs,s.runs);state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}refreshAll()}
-async function fbPush(){if(!fb.doc)return;try{try{const sn=await fb.doc.get();const d=sn.exists&&sn.data();if(d&&d.json){const rem=JSON.parse(d.json),before=JSON.stringify(state.runs);state.runs=mergeRuns(rem.runs,state.runs);if(JSON.stringify(state.runs)!==before){try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}if(!busyUI())render()}}}catch(e){}await fb.doc.set({json:JSON.stringify(state),at:state.at,email:fb.user.email||""});$("sync").textContent="Eşitlendi ✓"}catch(e){$("sync").textContent="Eşitlenemedi, internet bağlantını kontrol et"}}
+function unionResets(a,b){const o=Object.assign({},a||{});Object.entries(b||{}).forEach(([k,v])=>{if(!o[k]||v>o[k])o[k]=v});return o}
+function mergeRunsInto(dst,src,srcWins,resets){resets=resets||{};
+  Object.entries(src||{}).forEach(([k,rs])=>{if(resets[k]&&(rs.startedAt||0)<=resets[k])return;const rd=dst[k];if(!rd){dst[k]=JSON.parse(JSON.stringify(rs));return}
+    rd.done=rd.done||{};rd.un=rd.un||{};const sd=rs.done||{},su=rs.un||{};new Set([...Object.keys(sd),...Object.keys(su),...Object.keys(rd.done),...Object.keys(rd.un)]).forEach(id=>{const dT=Math.max(+sd[id]||0,+rd.done[id]||0),uT=Math.max(+su[id]||0,+rd.un[id]||0);if(uT)rd.un[id]=uT;if(dT&&dT>uT)rd.done[id]=dT;else delete rd.done[id]});
+    if(rs.startedAt&&(!rd.startedAt||rs.startedAt<rd.startedAt))rd.startedAt=rs.startedAt;if(rs.snap&&(srcWins||!rd.snap))rd.snap=rs.snap;if(rs.autoEnd)rd.autoEnd=true;
+    if(rs.bulk&&(!rd.bulk||rs.bulk.at>rd.bulk.at))rd.bulk=rs.bulk;
+    ["ov","skip","later","hide","prevOv"].forEach(f=>{if(rs[f]||rd[f])rd[f]=srcWins?Object.assign({},rd[f]||{},rs[f]||{}):Object.assign({},rs[f]||{},rd[f]||{})})});
+  Object.keys(dst).forEach(k=>{if(resets[k]&&(dst[k].startedAt||0)<=resets[k])delete dst[k]});return dst}
+function applyRemote(s){const rs=unionResets(state.resetRuns,s.resetRuns);s.resetRuns=rs;s.runs=mergeRunsInto(state.runs||{},s.runs,true,rs);state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}refreshAll()}
+async function fbPush(){if(!fb.doc)return;try{try{const sn=await fb.doc.get();const d=sn.exists&&sn.data();if(d&&d.json){const rem=JSON.parse(d.json),before=JSON.stringify(state.runs);state.resetRuns=unionResets(state.resetRuns,rem.resetRuns);mergeRunsInto(state.runs,rem.runs,false,state.resetRuns);if(JSON.stringify(state.runs)!==before){try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}if(!busyUI())render()}}}catch(e){}await fb.doc.set({json:JSON.stringify(state),at:state.at,email:fb.user.email||""});$("sync").textContent="Eşitlendi ✓"}catch(e){$("sync").textContent="Eşitlenemedi, internet bağlantını kontrol et"}}
 function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function authMsg(c){return({"auth/invalid-email":"E-posta adresi geçersiz görünüyor.","auth/invalid-credential":"E-posta ya da şifre hatalı.","auth/wrong-password":"Şifre hatalı.","auth/user-not-found":"Bu e-postayla bir hesap yok. “Yeni hesap oluştur”a bas.","auth/email-already-in-use":"Bu e-postayla zaten bir hesap var. “Giriş yap”ı dene.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/missing-password":"Şifreni yaz.","auth/too-many-requests":"Çok fazla deneme oldu, biraz sonra tekrar dene.","auth/network-request-failed":"İnternet bağlantısı yok gibi görünüyor."})[c]||"Bir şeyler ters gitti, tekrar dene."}
 function showAuth(show){$("auth").hidden=!show;if(show)setTimeout(()=>$("auEmail").focus(),50)}
