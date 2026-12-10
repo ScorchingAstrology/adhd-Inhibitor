@@ -70,6 +70,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .card{background:color-mix(in srgb,var(--bg2) 90%,transparent);border:2px solid var(--line);border-radius:20px;padding:clamp(14px,2.4vw,22px)}
 .card h3{font-size:22px;margin-bottom:12px}
 ol.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.tasks .bulk{list-style:none;display:flex;justify-content:center;padding:2px 0}
+.bulkbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 16px;border-radius:99px;border:2px dashed var(--lav);background:var(--bg2);color:var(--ink);font:700 14px "Nunito Sans",sans-serif;cursor:pointer}
+.bulkbtn svg{width:16px;height:16px}.bulkbtn:hover{border-style:solid;border-color:var(--ink)}
 ol.tasks .wkhead{list-style:none;display:flex;align-items:center;gap:8px;margin-bottom:-8px;padding:10px 14px 6px;border-radius:16px 16px 0 0;background:var(--wk);color:var(--wki);font:800 14px Outfit,system-ui,sans-serif;letter-spacing:.02em}
 ol.tasks .wkhead svg{width:18px;height:18px}
 ol.tasks .wk{background:var(--wk);border-radius:0;box-shadow:0 8px 0 var(--wk)}
@@ -243,7 +246,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
     <aside class="card">
       <h3>Nasıl çalışır?</h3>
       <p class="muted" style="margin-top:0">Her adımın yanındaki saat, o adımı <b>tamamlamak istediğin saat</b>. “Günü başlat” dediğinde zaman kendiliğinden akar; sakin modda saniyeleri görmezsin, sadece ne kadar vaktin kaldığını tatlı bir dille söyler (sayıları istersen üstteki düğmeyle aç); süre dolunca hafif bir zil çalar ve bir sonrakine geçer. Erken bitirirsen ✓ işaretle, hemen sıradakine geçsin.</p>
-      <p class="muted" style="font-size:13px">Sürüm: 10 Aralık 2026 (a) · mesai bloğu</p>
+      <p class="muted" style="font-size:13px">Sürüm: 10 Aralık 2026 (b) · toplu işaretleme, işaret koruma</p>
       <p class="muted">Adında “duş” geçen bir adım varsa, banyo ve mutfak tamamlanmadan sana nazikçe hatırlatır. “İş haftamı kur” duş sabahlarından önceki akşama temizliği koyar, sabah sadece hızlı bir kontrol kalır.</p>
       <div class="row">
         <div class="wake" style="flex-basis:100%"><label>Uyanma saatim <input type="time" id="wakeIn" aria-label="Uyanma saati"></label><label>Duş sabahları <input type="time" id="wakeSh" aria-label="Duş sabahı uyanma saati"></label><span class="muted">Pazar hariç</span></div>
@@ -517,7 +520,8 @@ function askPin(title,pn,cb){
 }
 const nrm=s=>(s||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N} ]/gu," ").replace(/\s+/g," ").trim();
 function sameTask(t,pn){if(t.pinId)return t.pinId===pn.id;const a=nrm(t.name),b=nrm(pn.text);return b.length>2&&(a===b||a.endsWith(" "+b))}
-function syncRun(pn,dn){const r=run();if(!r)return;let n=0;sorted(todayIdx()).forEach(t=>{if(sameTask(t,pn)){if(dn){if(!r.done[t.id]){r.done[t.id]=Date.now();n++}}else if(r.done[t.id]){delete r.done[t.id];n++}}});if(n)setTimeout(()=>toast(dn?"Rutindeki aynı adım da işaretlendi ✓":"Rutindeki aynı adımın işareti de kaldırıldı"),400)}
+const unDone=(r,id)=>{delete r.done[id];(r.un=r.un||{})[id]=Date.now()};
+function syncRun(pn,dn){const r=run();if(!r)return;let n=0;sorted(todayIdx()).forEach(t=>{if(sameTask(t,pn)){if(dn){if(!r.done[t.id]){r.done[t.id]=Date.now();n++}}else if(r.done[t.id]){unDone(r,t.id);n++}}});if(n)setTimeout(()=>toast(dn?"Rutindeki aynı adım da işaretlendi ✓":"Rutindeki aynı adımın işareti de kaldırıldı"),400)}
 function dayGroup(ds){ds=[...new Set(ds)].sort();const k=ds.join(",");if(ds.length===7)return"Her gün";if(k==="0,1,2,3,4")return"Hafta içi";if(k==="5,6")return"Hafta sonu";if(k==="0,1,2,3,4,5")return"Pazar hariç her gün";return ds.map(d=>SH[d]).join(", ")}
 function inPlan(pn){const by={};state.days.forEach((d,i)=>{d.forEach(t=>{if(sameTask(t,pn))(by[t.end]=by[t.end]||[]).push(i)})});return Object.entries(by).sort().map(([tm,ds])=>dayGroup(ds)+" "+tm).join(" · ")}
 function toPlanDialog(pn){
@@ -735,7 +739,7 @@ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 
 rotate:'<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
 front:'<path d="M5 3.5h14M12 21V8M7 12l5-5 5 5"/>',
 back:'<path d="M5 20.5h14M12 3v13M7 12l5 5 5-5"/>',
-vlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',vunlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+vlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',vunlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',checks:'<path d="M3 12l4 4 8-8"/><path d="M11 16l1 1 9-9"/>',briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 target:'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 house:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-5h4v5"/>',
@@ -1087,13 +1091,20 @@ document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closes
 document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){const {n,d}=setTodayTime(r,id,t.value);if(r.later)delete r.later[id];lastCur=null;save();
   toast(n?"Bugün için "+t.value+". Sonraki "+n+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı, sıra aynı.":"Bugün için "+t.value+" olarak ayarlandı")}render()});
 document.addEventListener("keydown",e=>{const t=e.target;if(t.dataset&&t.dataset.ovt){if(e.key==="Enter"){e.preventDefault();t.blur()}if(e.key==="Escape"){t.value="";t.blur()}}});
+function addBulk(){const L=$("list"),r=run();if(!L||!r||sel!==todayIdx()||listEdit)return;
+  const mk={};sorted(sel).forEach(t=>{if(t.mark)mk[t.id]=t.mark});const lis=[...L.children].filter(li=>li.dataset.row&&!li.classList.contains("later"));
+  const open=i=>lis.slice(0,i).some(li=>!li.classList.contains("done")&&!li.classList.contains("skipped"));
+  const put=(i,kind,label)=>{if(i<=0||!open(i))return;const b=document.createElement("li");b.className="bulk";b.innerHTML=`<button type="button" class="bulkbtn" data-bulk="${lis[i].dataset.row}">${ic("checks")}<span>${label}</span></button>`;L.insertBefore(b,lis[i])};
+  let li=lis.findIndex(x=>mk[x.dataset.row]==="lunch");if(li<0)li=lis.findIndex(x=>(x.querySelector(".tm")?.textContent||"").match(/(\d{2}):\d{2}\s*$/)?.[1]>="12");
+  const ci=lis.findIndex(x=>x.classList.contains("cur"));
+  if(ci>0&&ci!==li)put(ci,"now","Buraya kadar hepsi tamam");if(li>0)put(li,"lunch","Öğleden öncekiler tamam")}
 function markWork(){const L=$("list");if(!L)return;L.querySelectorAll(".wkhead").forEach(x=>x.remove());
   const mk={};[...state.days[sel],...(EXT()[dkFor(sel)]||[])].forEach(t=>{if(t.mark)mk[t.id]=t.mark});
   const lis=[...L.children].filter(li=>li.dataset.row),si=lis.findIndex(li=>mk[li.dataset.row]==="start");let ei=-1;lis.forEach((li,i)=>{if(i>si&&mk[li.dataset.row]==="end")ei=i});
   if(si<0||ei<0)return;const tm=li=>{const x=li.querySelector(".tm b,.tm strong,input[type=time]");const v=x?(x.value||x.textContent):"";const m=(v||li.querySelector(".tm")?.textContent||"").match(/\d{2}:\d{2}(?!.*\d{2}:\d{2})/);return m?m[0]:""};
-  for(let i=si;i<=ei;i++){const c=lis[i].classList;c.add("wk");if(i===ei)c.add("wk-e")}
+  const all=[...L.children],a0=all.indexOf(lis[si]),a1=all.indexOf(lis[ei]);for(let i=a0;i<=a1;i++){const c=all[i].classList;c.add("wk");if(i===a1)c.add("wk-e")}
   const h=document.createElement("li");h.className="wkhead";h.setAttribute("aria-hidden","true");const a=tm(lis[si]),b=tm(lis[ei]);h.innerHTML=ic("briefcase")+"<span>Mesai saatlerin"+(a&&b?" · "+a+"–"+b:"")+"</span>";L.insertBefore(h,lis[si])}
-function renderList(){renderList0();markWork()}
+function renderList(){renderList0();addBulk();markWork()}
 function renderList0(){
   const H=!listEdit&&sel<todayIdx()?histRun(sel):null;
   if(H){const ts=histList(sel,H),J=jrn().filter(j=>j.date===H.k),dn=ts.filter(t=>H.r.done[t.id]).length;
@@ -1215,23 +1226,26 @@ document.addEventListener("click",e=>{
   if(b.dataset.rm){const r=run(),id=b.dataset.rm,t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!r||!t)return;
     df.innerHTML=`<h3 style="font-size:22px">Emin misin?</h3><p style="margin:8px 0 4px"><b>${esc(t.name)}</b> · ${t.end}</p><p class="muted" style="margin:0 0 14px">Sadece bugünden mi kaldırayım, yoksa her ${DAYS[todayIdx()]} planından mı?</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" value="no">Vazgeç</button><button class="btn" value="today">Sadece bugün</button>${t.once?"":`<button class="btn main" value="plan">Planından sil</button>`}</div>`;
-    dlg.onclose=()=>{const v=dlg.returnValue;if(v==="today"){r.hide=r.hide||{};r.hide[id]=true;delete r.done[id];lastCur=null;save();render();toast("Bugünden kaldırıldı")}
+    dlg.onclose=()=>{const v=dlg.returnValue;if(v==="today"){r.hide=r.hide||{};r.hide[id]=true;unDone(r,id);lastCur=null;save();render();toast("Bugünden kaldırıldı")}
       if(v==="plan"){state.days[todayIdx()]=state.days[todayIdx()].filter(x=>x.id!==id);lastCur=null;save();render();toast("“"+t.name+"” planından silindi")}
       if(v==="today"&&t.once){const dk=dateKey();if(EXT()[dk])EXT()[dk]=EXT()[dk].filter(x=>x.id!==id);save();render()}};
     dlg.returnValue="";dlg.showModal();return}
   if(b.dataset.note){const t=sorted(todayIdx()).find(x=>x.id===b.dataset.note);if(t)noteDialog(t);return}
-  if(b.dataset.hdone){const H=histRun(sel);if(!H)return;const id=b.dataset.hdone;if(H.r.done[id])delete H.r.done[id];else H.r.done[id]=Date.now();save();renderList();renderNow();return}
+  if(b.dataset.hdone){const H=histRun(sel);if(!H)return;const id=b.dataset.hdone;if(H.r.done[id])unDone(H.r,id);else H.r.done[id]=Date.now();save();renderList();renderNow();return}
   if(b.dataset.pp){const r=run();if(!r)return;const id=b.dataset.pp;r.later=r.later||{};r.later[id]=true;if(r.ov)delete r.ov[id];lastCur=null;save();render();toast("Günün sonuna ertelendi. Saatini istediğinde yaz.");return}
   if(b.dataset.lundo){const r=run();if(r&&r.later){delete r.later[b.dataset.lundo];if(r.ov)delete r.ov[b.dataset.lundo];lastCur=null;save();render();toast("Eski saatine döndü")}return}
   if(b.dataset.ltom){const r=run();if(!r)return;const id=b.dataset.ltom,t=sortedRun(todayIdx(),true).find(x=>x.id===id);if(!t)return;
     const tk=dkFor((todayIdx()+1)%7),E=EXT();(E[tk]=E[tk]||[]).push({id:uid(),name:t.name,end:t._ov||t.end,once:true,...(t.pinId?{pinId:t.pinId}:{})});
     if(r.later)delete r.later[id];r.skip=r.skip||{};r.skip[id]=true;lastCur=null;save();render();toast("“"+t.name+"” yarının planına eklendi");return}
   if(b.dataset.unskip){const r=run();if(r&&r.skip){const id=b.dataset.unskip;delete r.skip[id];const tk=dkFor((todayIdx()+1)%7),t=sortedRun(todayIdx(),true).find(x=>x.id===id),E=EXT();if(t&&E[tk]){const i=E[tk].findIndex(x=>x.once&&x.name===t.name);if(i>=0)E[tk].splice(i,1)}save();render();toast("Ertelemeyi geri aldın")}return}
-  if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=sorted(todayIdx()).find(x=>x.id===id);if(st&&state.home){const will=!r.done[id];let n=0;state.home.pins.filter(pn=>sameTask(st,pn)).forEach(pn=>{if(pDone(pn)!==will){pToggle(pn);n++}});if(n)setTimeout(()=>toast(will?"Ev planındaki aynı iş de tamamlandı ✓":"Ev planındaki işin işareti de kaldırıldı"),900)}}let shMsg="";if(r.done[id]){delete r.done[id];const pv=r.prevOv&&r.prevOv[id];if(pv){r.ov=r.ov||{};Object.entries(pv).forEach(([k,v])=>{if(v==null)delete r.ov[k];else r.ov[k]=v});delete r.prevOv[id]}}else{r.done[id]=Date.now();
-    {const k=sortedRun(todayIdx(),true).find(x=>x.id===id),hm=nowHM();if(k&&!k._later&&!k.mark&&k.end!==hm&&Math.abs(toM(hm)-toM(k.end))<=300){const {n,d,prev}=setTodayTime(r,id,hm);(r.prevOv=r.prevOv||{})[id]=prev;shMsg=" Bitirme saatin "+hm+"."+shiftMsg(n,d)}}{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)]+shMsg)}lastCur=null;save();render();return}
+  if(b.dataset.bulk){const r=run();if(!r)return;const ts=sortedRun(todayIdx()).filter(x=>!x._later),i=ts.findIndex(x=>x.id===b.dataset.bulk);if(i<0)return;const now=Date.now(),got=[];
+    ts.slice(0,i).forEach(t=>{if(!r.done[t.id]&&!(r.skip||{})[t.id]){r.done[t.id]=now;if(r.un)delete r.un[t.id];got.push(t.id);if(state.home)state.home.pins.forEach(pn=>{if(sameTask(t,pn)&&!pDone(pn))pToggle(pn)})}});
+    lastCur=null;save();render();toast(got.length+" adım tamamlandı olarak işaretlendi ✓ Saatlerin değişmedi.",()=>{got.forEach(id=>unDone(r,id));lastCur=null;save();render();toast("Geri alındı")});return}
+  if(b.dataset.done){const r=run();if(!r)return;const id=b.dataset.done;{const st=sorted(todayIdx()).find(x=>x.id===id);if(st&&state.home){const will=!r.done[id];let n=0;state.home.pins.filter(pn=>sameTask(st,pn)).forEach(pn=>{if(pDone(pn)!==will){pToggle(pn);n++}});if(n)setTimeout(()=>toast(will?"Ev planındaki aynı iş de tamamlandı ✓":"Ev planındaki işin işareti de kaldırıldı"),900)}}let shMsg="";if(r.done[id]){unDone(r,id);const pv=r.prevOv&&r.prevOv[id];if(pv){r.ov=r.ov||{};Object.entries(pv).forEach(([k,v])=>{if(v==null)delete r.ov[k];else r.ov[k]=v});delete r.prevOv[id]}}else{r.done[id]=Date.now();
+    {const k=sortedRun(todayIdx(),true).find(x=>x.id===id),hm=nowHM();if(k&&!k._later&&!k.mark&&k.end!==hm&&Math.abs(toM(hm)-toM(k.end))<=180){const {n,d,prev}=setTodayTime(r,id,hm);(r.prevOv=r.prevOv||{})[id]=prev;shMsg=" Bitirme saatin "+hm+"."+shiftMsg(n,d)}}{const st2=state.days[todayIdx()].find(x=>x.id===id);if(st2&&st2.mark==="end")setTimeout(()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}playOutro(false)},500)}justDone=id;setTimeout(()=>{if(justDone===id)justDone=null},900);toast(["Aferin! ✓","Bir adım daha ✓","Çok iyi gidiyorsun ✓","Kendinle gurur duy ✓"][Math.floor(Math.random()*4)]+shMsg)}lastCur=null;save();render();return}
   if(b.id==="startBtn"){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}keepAwake();playIntro(()=>{const r=state.runs[dateKey()]={startedAt:Date.now(),done:{}};prune();
     const ts=sortedRun(todayIdx(),true).filter(x=>!x._later),w=ts.find(x=>x.wake)||ts[0],hm=nowHM();let msg="";
-    if(w&&!w.mark&&w.end!==hm){const {n,d}=setTodayTime(r,w.id,hm);msg="Uyanma saatin "+hm+" olarak alındı."+shiftMsg(n,d)}
+    if(w&&!w.mark&&w.end!==hm&&Math.abs(toM(hm)-toM(w.end))<=300){const {n,d}=setTodayTime(r,w.id,hm);msg="Uyanma saatin "+hm+" olarak alındı."+shiftMsg(n,d)}
     lastCur=null;save();render();if(msg)setTimeout(()=>toast(msg),600)});return}
   if(b.id==="cityBtn"){cityDialog();return}
   if(b.id==="pvOutro"){playOutro(true);return}
@@ -1361,7 +1375,7 @@ $("wdBox").addEventListener("click",e=>{const b=e.target.closest("[data-wd]");if
   else{let n=0;WMK.forEach(m=>{if(state.days[d].some(t=>t.mark===m))return;const tp=tpl[m]||{name:WDEF[m][0],end:m==="start"?state.work.start||WDEF[m][1]:m==="end"?state.work.end||WDEF[m][1]:WDEF[m][1]};state.days[d].push({id:uid(),name:tp.name,end:tp.end,mark:m});n++});state.work.days=[...wd,d].sort();save();render();toast(DAYS[d]+" mesai günü oldu"+(n?", "+n+" mesai adımı eklendi.":"."))}});
 const noWake=()=>!state.days.some(d=>d.some(t=>t.wake));
 if(noWake())applyWake();
-const BUILD="2026-12-10a";
+const BUILD="2026-12-10b";
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=t.match(/const BUILD="([^"]+)"/);if(!m||m[1]===BUILD)return;if(sessionStorage.getItem("upd")===m[1])return;sessionStorage.setItem("upd",m[1]);save();location.replace(location.pathname+"?v="+m[1]+location.hash)}).catch(()=>{})}
 checkUpdate();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 paintBg();{let pt=0;addEventListener("resize",()=>{clearTimeout(pt);pt=setTimeout(paintBg,250)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBg);new MutationObserver(paintBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}
@@ -1371,8 +1385,11 @@ const FBCFG={apiKey:"AIzaSyCCpqef3wBkqxhCr259s5KqqOqfKLiQTHg",authDomain:"adhd-i
 var fb={on:!window.claude&&!/claude\.ai|claudeusercontent/.test(location.hostname)&&location.protocol.startsWith("http"),auth:null,db:null,doc:null,user:null,t:null,pending:null,unsub:null};
 function refreshAll(){try{$("wakeIn").value=state.wake.time;$("wakeSh").value=state.wake.shower||"05:14";setCalmBtn();$("snd").innerHTML=state.sound?ic("bell")+"Ses açık":ic("belloff")+"Ses kapalı";render();renderJournal();if(!$("pgHome").hidden){showPhase();renderPlan()}}catch(e){}}
 function busyUI(){const a=document.activeElement;return dlg.open||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
-function applyRemote(s){state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}refreshAll()}
-async function fbPush(){if(!fb.doc)return;try{await fb.doc.set({json:JSON.stringify(state),at:state.at,email:fb.user.email||""});$("sync").textContent="Eşitlendi ✓"}catch(e){$("sync").textContent="Eşitlenemedi, internet bağlantını kontrol et"}}
+function mergeRuns(a,b){const out=JSON.parse(JSON.stringify(b||{}));Object.entries(a||{}).forEach(([k,ra])=>{const rb=out[k];if(!rb){out[k]=JSON.parse(JSON.stringify(ra));return}
+    rb.done=rb.done||{};rb.un=rb.un||{};const ad=ra.done||{},au=ra.un||{};new Set([...Object.keys(ad),...Object.keys(au),...Object.keys(rb.done),...Object.keys(rb.un)]).forEach(id=>{const dT=Math.max(+ad[id]||0,+rb.done[id]||0),uT=Math.max(+au[id]||0,+rb.un[id]||0);if(uT)rb.un[id]=uT;if(dT&&dT>uT)rb.done[id]=dT;else delete rb.done[id]});
+    if(ra.startedAt&&(!rb.startedAt||ra.startedAt<rb.startedAt))rb.startedAt=ra.startedAt;["ov","skip","later","hide","prevOv"].forEach(f=>{if(ra[f])rb[f]=Object.assign({},ra[f],rb[f]||{})})});return out}
+function applyRemote(s){s.runs=mergeRuns(state.runs,s.runs);state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}refreshAll()}
+async function fbPush(){if(!fb.doc)return;try{try{const sn=await fb.doc.get();const d=sn.exists&&sn.data();if(d&&d.json){const rem=JSON.parse(d.json),before=JSON.stringify(state.runs);state.runs=mergeRuns(rem.runs,state.runs);if(JSON.stringify(state.runs)!==before){try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}if(!busyUI())render()}}}catch(e){}await fb.doc.set({json:JSON.stringify(state),at:state.at,email:fb.user.email||""});$("sync").textContent="Eşitlendi ✓"}catch(e){$("sync").textContent="Eşitlenemedi, internet bağlantını kontrol et"}}
 function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function authMsg(c){return({"auth/invalid-email":"E-posta adresi geçersiz görünüyor.","auth/invalid-credential":"E-posta ya da şifre hatalı.","auth/wrong-password":"Şifre hatalı.","auth/user-not-found":"Bu e-postayla bir hesap yok. “Yeni hesap oluştur”a bas.","auth/email-already-in-use":"Bu e-postayla zaten bir hesap var. “Giriş yap”ı dene.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/missing-password":"Şifreni yaz.","auth/too-many-requests":"Çok fazla deneme oldu, biraz sonra tekrar dene.","auth/network-request-failed":"İnternet bağlantısı yok gibi görünüyor."})[c]||"Bir şeyler ters gitti, tekrar dene."}
 function showAuth(show){$("auth").hidden=!show;if(show)setTimeout(()=>$("auEmail").focus(),50)}
