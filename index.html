@@ -25,7 +25,7 @@ document.getElementById("mf").href="data:application/manifest+json;charset=utf-8
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f0f6,#111015);--bg2:light-dark(#ffffff,#1b1a21);--ink:light-dark(#111014,#f4f2f8);--soft:light-dark(#6a6677,#a5a1b1);
 --line:light-dark(#dcd8e6,#312e3a);--tint:light-dark(#ebe7f2,#25222d);--lav:light-dark(#c9c3d6,#5d5870);--acc:light-dark(#111014,#f4f2f8);--acct:light-dark(#ffffff,#111014);
---sun:light-dark(#ffbf1f,#f3c65a);--sunglow:light-dark(#ffe9a6,#5a4a1d);--ok:light-dark(#1f8a5b,#5fd3a0);--sky2:light-dark(#f7f5fa,#16151b)}
+--sun:light-dark(#ffbf1f,#f3c65a);--sunglow:light-dark(#ffe9a6,#5a4a1d);--ok:light-dark(#1f8a5b,#5fd3a0);--sky2:light-dark(#f7f5fa,#16151b);--wk:light-dark(#dfe9f7,#1f2a3a);--wki:light-dark(#2d5a8f,#9cc2ef)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}.ic{width:1.1em;height:1.1em;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-right:.35em;flex:none}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
@@ -70,6 +70,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .card{background:color-mix(in srgb,var(--bg2) 90%,transparent);border:2px solid var(--line);border-radius:20px;padding:clamp(14px,2.4vw,22px)}
 .card h3{font-size:22px;margin-bottom:12px}
 ol.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.tasks .wkhead{list-style:none;display:flex;align-items:center;gap:8px;margin-bottom:-8px;padding:10px 14px 6px;border-radius:16px 16px 0 0;background:var(--wk);color:var(--wki);font:800 14px Outfit,system-ui,sans-serif;letter-spacing:.02em}
+ol.tasks .wkhead svg{width:18px;height:18px}
+ol.tasks .wk{background:var(--wk);border-radius:0;box-shadow:0 8px 0 var(--wk)}
+ol.tasks .wk.wk-e{border-radius:0 0 16px 16px;box-shadow:none}
 .task{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px;border-radius:14px;border:2px solid transparent}
 .task.cur{border-color:var(--ink);background:var(--tint)}
 .task.done .nm{text-decoration:line-through;color:var(--soft)}
@@ -239,7 +243,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
     <aside class="card">
       <h3>Nasıl çalışır?</h3>
       <p class="muted" style="margin-top:0">Her adımın yanındaki saat, o adımı <b>tamamlamak istediğin saat</b>. “Günü başlat” dediğinde zaman kendiliğinden akar; sakin modda saniyeleri görmezsin, sadece ne kadar vaktin kaldığını tatlı bir dille söyler (sayıları istersen üstteki düğmeyle aç); süre dolunca hafif bir zil çalar ve bir sonrakine geçer. Erken bitirirsen ✓ işaretle, hemen sıradakine geçsin.</p>
-      <p class="muted" style="font-size:13px">Sürüm: 7 Aralık 2026 (h) · 5 saat sınırı</p>
+      <p class="muted" style="font-size:13px">Sürüm: 10 Aralık 2026 (a) · mesai bloğu</p>
       <p class="muted">Adında “duş” geçen bir adım varsa, banyo ve mutfak tamamlanmadan sana nazikçe hatırlatır. “İş haftamı kur” duş sabahlarından önceki akşama temizliği koyar, sabah sadece hızlı bir kontrol kalır.</p>
       <div class="row">
         <div class="wake" style="flex-basis:100%"><label>Uyanma saatim <input type="time" id="wakeIn" aria-label="Uyanma saati"></label><label>Duş sabahları <input type="time" id="wakeSh" aria-label="Duş sabahı uyanma saati"></label><span class="muted">Pazar hariç</span></div>
@@ -731,7 +735,7 @@ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 
 rotate:'<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
 front:'<path d="M5 3.5h14M12 21V8M7 12l5-5 5 5"/>',
 back:'<path d="M5 20.5h14M12 3v13M7 12l5 5 5-5"/>',
-vlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',vunlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+vlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',vunlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 target:'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 house:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-5h4v5"/>',
@@ -1083,13 +1087,20 @@ document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closes
 document.addEventListener("focusout",e=>{const t=e.target;if(!t.dataset||!t.dataset.ovt)return;const r=run(),id=t.dataset.ovt;if(r&&/^\d{2}:\d{2}$/.test(t.value)){const {n,d}=setTodayTime(r,id,t.value);if(r.later)delete r.later[id];lastCur=null;save();
   toast(n?"Bugün için "+t.value+". Sonraki "+n+" adım da "+Math.abs(d)+" dk "+(d<0?"erkene":"sonraya")+" kaydı, sıra aynı.":"Bugün için "+t.value+" olarak ayarlandı")}render()});
 document.addEventListener("keydown",e=>{const t=e.target;if(t.dataset&&t.dataset.ovt){if(e.key==="Enter"){e.preventDefault();t.blur()}if(e.key==="Escape"){t.value="";t.blur()}}});
-function renderList(){
+function markWork(){const L=$("list");if(!L)return;L.querySelectorAll(".wkhead").forEach(x=>x.remove());
+  const mk={};[...state.days[sel],...(EXT()[dkFor(sel)]||[])].forEach(t=>{if(t.mark)mk[t.id]=t.mark});
+  const lis=[...L.children].filter(li=>li.dataset.row),si=lis.findIndex(li=>mk[li.dataset.row]==="start");let ei=-1;lis.forEach((li,i)=>{if(i>si&&mk[li.dataset.row]==="end")ei=i});
+  if(si<0||ei<0)return;const tm=li=>{const x=li.querySelector(".tm b,.tm strong,input[type=time]");const v=x?(x.value||x.textContent):"";const m=(v||li.querySelector(".tm")?.textContent||"").match(/\d{2}:\d{2}(?!.*\d{2}:\d{2})/);return m?m[0]:""};
+  for(let i=si;i<=ei;i++){const c=lis[i].classList;c.add("wk");if(i===ei)c.add("wk-e")}
+  const h=document.createElement("li");h.className="wkhead";h.setAttribute("aria-hidden","true");const a=tm(lis[si]),b=tm(lis[ei]);h.innerHTML=ic("briefcase")+"<span>Mesai saatlerin"+(a&&b?" · "+a+"–"+b:"")+"</span>";L.insertBefore(h,lis[si])}
+function renderList(){renderList0();markWork()}
+function renderList0(){
   const H=!listEdit&&sel<todayIdx()?histRun(sel):null;
   if(H){const ts=histList(sel,H),J=jrn().filter(j=>j.date===H.k),dn=ts.filter(t=>H.r.done[t.id]).length;
     const d0=new Date(H.k+"T12:00");$("listTitle").textContent=DAYS[sel]+" · "+d0.getDate()+" "+AYLAR[d0.getMonth()]+" · "+dn+"/"+ts.length+" tamamlandı";
     const leb=$("listEditBtn");leb.hidden=false;leb.innerHTML=ic("edit")+"Planı düzenle";
     $("list").innerHTML=ts.map(t=>{const d=!!H.r.done[t.id],n=J.find(j=>j.stepId===t.id);
-      return `<li class="task hist${d?" done":""}${t._skip?" skipped":""}"><button class="chk" data-hdone="${t.id}" aria-label="${esc(t.name)} ${d?"tamamlanmadı yap":"tamamlandı yap"}"><span class="bx">${d?SCRIB:""}</span></button><span class="nm"><b class="no">${(t.ord??0)+1}</b>${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}${t._skip?`<span class="mtag">Ertelendi</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span></span>${n?`<span class="snote" style="cursor:default">${esc(n.text)}</span>`:""}</li>`}).join("");
+      return `<li class="task hist${d?" done":""}${t._skip?" skipped":""}" data-row="${t.id}"><button class="chk" data-hdone="${t.id}" aria-label="${esc(t.name)} ${d?"tamamlanmadı yap":"tamamlandı yap"}"><span class="bx">${d?SCRIB:""}</span></button><span class="nm"><b class="no">${(t.ord??0)+1}</b>${esc(t.name)}${t.mark?`<span class="mtag">${MARKS[t.mark]||""}</span>`:""}${t._skip?`<span class="mtag">Ertelendi</span>`:""}</span><span class="tm">${t._ov?`<small class="was">${t._ov}</small>`:""}${t.end}</span><span></span>${n?`<span class="snote" style="cursor:default">${esc(n.text)}</span>`:""}</li>`}).join("");
     return}
   const rr=sel===todayIdx()?run():null,r=listEdit?null:rr,ts=r?sortedRun(sel,true):sorted(sel),st=status(),now=Date.now();
   $("listTitle").textContent=DAYS[sel]+(rr?" · bugün":"");const leb=$("listEditBtn");const view=!listEdit&&!r;leb.hidden=!listEdit&&!(view&&ts.length);leb.innerHTML=listEdit?ic("cursor")+"Bitti":ic("edit")+"Düzenle";
@@ -1350,7 +1361,7 @@ $("wdBox").addEventListener("click",e=>{const b=e.target.closest("[data-wd]");if
   else{let n=0;WMK.forEach(m=>{if(state.days[d].some(t=>t.mark===m))return;const tp=tpl[m]||{name:WDEF[m][0],end:m==="start"?state.work.start||WDEF[m][1]:m==="end"?state.work.end||WDEF[m][1]:WDEF[m][1]};state.days[d].push({id:uid(),name:tp.name,end:tp.end,mark:m});n++});state.work.days=[...wd,d].sort();save();render();toast(DAYS[d]+" mesai günü oldu"+(n?", "+n+" mesai adımı eklendi.":"."))}});
 const noWake=()=>!state.days.some(d=>d.some(t=>t.wake));
 if(noWake())applyWake();
-const BUILD="2026-12-07h";
+const BUILD="2026-12-10a";
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=t.match(/const BUILD="([^"]+)"/);if(!m||m[1]===BUILD)return;if(sessionStorage.getItem("upd")===m[1])return;sessionStorage.setItem("upd",m[1]);save();location.replace(location.pathname+"?v="+m[1]+location.hash)}).catch(()=>{})}
 checkUpdate();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 paintBg();{let pt=0;addEventListener("resize",()=>{clearTimeout(pt);pt=setTimeout(paintBg,250)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBg);new MutationObserver(paintBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}
