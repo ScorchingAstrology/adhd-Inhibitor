@@ -247,7 +247,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
     <aside class="card">
       <h3>Nasıl çalışır?</h3>
       <p class="muted" style="margin-top:0">Her adımın yanındaki saat, o adımı <b>tamamlamak istediğin saat</b>. “Günü başlat” dediğinde zaman kendiliğinden akar; sakin modda saniyeleri görmezsin, sadece ne kadar vaktin kaldığını tatlı bir dille söyler (sayıları istersen üstteki düğmeyle aç); süre dolunca hafif bir zil çalar ve bir sonrakine geçer. Erken bitirirsen ✓ işaretle, hemen sıradakine geçsin.</p>
-      <p class="muted" style="font-size:13px">Sürüm: 10 Aralık 2026 (f) · gün kopyalama işaretlerle</p>
+      <p class="muted" style="font-size:13px">Sürüm: 17 Aralık 2026 (g) · güvenli eşitleme, mesai işaret onarımı</p>
       <p class="muted">Adında “duş” geçen bir adım varsa, banyo ve mutfak tamamlanmadan sana nazikçe hatırlatır. “İş haftamı kur” duş sabahlarından önceki akşama temizliği koyar, sabah sadece hızlı bir kontrol kalır.</p>
       <div class="row">
         <div class="wake" style="flex-basis:100%"><label>Uyanma saatim <input type="time" id="wakeIn" aria-label="Uyanma saati"></label><label>Duş sabahları <input type="time" id="wakeSh" aria-label="Duş sabahı uyanma saati"></label><span class="muted">Pazar hariç</span></div>
@@ -936,6 +936,16 @@ const endMs=t=>{const [h,m]=t.end.split(":").map(Number);const d=new Date();d.se
 
 let state={days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}};
 try{const s=JSON.parse(localStorage.getItem("gunum")||"null");if(s&&Array.isArray(s.days))state=Object.assign(state,s)}catch(e){}
+const SEC_SKIP=["days","runs","at","secAt","resetRuns"];
+function secKeys(...sts){const k=new Set(["d0","d1","d2","d3","d4","d5","d6"]);sts.forEach(st=>Object.keys(st||{}).forEach(x=>{if(!SEC_SKIP.includes(x))k.add(x)}));return[...k]}
+const secVal=(st,k)=>/^d[0-6]$/.test(k)?((st.days||[])[+k[1]]||[]):st[k];
+let secCache={};
+function secSnap(){secCache={};secKeys(state).forEach(k=>{secCache[k]=JSON.stringify(secVal(state,k)??null)})}
+function secStamp(){state.secAt=state.secAt||{};const now=Date.now();secKeys(state).forEach(k=>{const j=JSON.stringify(secVal(state,k)??null);if(secCache[k]!==j){state.secAt[k]=now;secCache[k]=j}})}
+function mergeState(loc,rem,remTie){const out=JSON.parse(JSON.stringify(Object.assign({},loc,{runs:undefined})));out.days=out.days||[[],[],[],[],[],[],[]];out.secAt=Object.assign({},loc.secAt||{});let remWon=false,locWon=false;
+  secKeys(loc,rem).forEach(k=>{const lt=(loc.secAt||{})[k]||0,rt=(rem.secAt||{})[k]||0,lj=JSON.stringify(secVal(loc,k)??null),rj=JSON.stringify(secVal(rem,k)??null);if(lj===rj){out.secAt[k]=Math.max(lt,rt);return}
+    if(rt>lt||(rt===lt&&remTie)){const v=secVal(rem,k);if(/^d[0-6]$/.test(k))out.days[+k[1]]=JSON.parse(JSON.stringify(v||[]));else if(v===undefined)delete out[k];else out[k]=JSON.parse(JSON.stringify(v));if(rt)out.secAt[k]=rt;remWon=true}else locWon=true});
+  return{st:out,remWon,locWon}}
 let sel=todayIdx(),lastCur=null,audio=null,dbRef=null,saving=false,pending=false,tmr=null;
 
 const EXT=()=>state.extra||(state.extra={});
@@ -959,11 +969,12 @@ function sortedRun(i,withSkipped){const r=i===todayIdx()?run():null;let ts=sorte
 const run=()=>state.runs[dateKey()]||null;
 
 function save(){
+  try{secStamp()}catch(e){}
   state.at=Date.now();
   try{const r=state.runs&&state.runs[dateKey()];if(r)r.snap=sorted(todayIdx()).map(t=>({id:t.id,name:t.name,end:t.end,ord:t.ord,...(t.mark?{mark:t.mark}:{}),...(t.wake?{wake:true}:{})}))}catch(e){}
   try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}
-  if(fb.doc){clearTimeout(fb.t);fb.t=setTimeout(fbPush,700)}
-  if(!dbRef)return;
+  if(fb&&fb.doc){clearTimeout(fb.t);fb.t=setTimeout(fbPush,700)}
+  if(typeof dbRef==="undefined"||!dbRef)return;
   clearTimeout(tmr);tmr=setTimeout(flush,800);
 }
 async function flush(){
@@ -1392,10 +1403,15 @@ function renderWorkDays(){const b=$("wdBox");if(!b)return;const wd=workDays();b.
 $("wdBox").addEventListener("click",e=>{const b=e.target.closest("[data-wd]");if(!b)return;const d=+b.dataset.wd,wd=workDays(),tpl=workTpl();
   if(wd.includes(d)){const gone=state.days[d].filter(t=>WMK.includes(t.mark));gone.forEach(t=>{tpl[t.mark]={name:t.name,end:t.end}});state.work.days=wd.filter(x=>x!==d);state.days[d]=state.days[d].filter(t=>!WMK.includes(t.mark));save();render();
     toast(DAYS[d]+" artık mesai günü değil"+(gone.length?", "+gone.length+" mesai adımı kalktı.":"."),()=>{state.days[d].push(...gone);state.work.days=[...workDays(),d].sort();save();render();toast("Geri getirildi")})}
-  else{let n=0;WMK.forEach(m=>{if(state.days[d].some(t=>t.mark===m))return;const tp=tpl[m]||{name:WDEF[m][0],end:m==="start"?state.work.start||WDEF[m][1]:m==="end"?state.work.end||WDEF[m][1]:WDEF[m][1]};state.days[d].push({id:uid(),name:tp.name,end:tp.end,mark:m});n++});state.work.days=[...wd,d].sort();save();render();toast(DAYS[d]+" mesai günü oldu"+(n?", "+n+" mesai adımı eklendi.":"."))}});
+  else{fixMarks();let n=0;WMK.forEach(m=>{if(state.days[d].some(t=>t.mark===m))return;const tp=tpl[m]||{name:WDEF[m][0],end:m==="start"?state.work.start||WDEF[m][1]:m==="end"?state.work.end||WDEF[m][1]:WDEF[m][1]};state.days[d].push({id:uid(),name:tp.name,end:tp.end,mark:m});n++});state.work.days=[...wd,d].sort();save();render();toast(DAYS[d]+" mesai günü oldu"+(n?", "+n+" mesai adımı eklendi.":"."))}});
+function fixMarks(){let ch=false;const rx={start:/mesai ba[sş]/,end:/mesai (sonu|biti)/,lunchEnd:/[öo][gğ]le aras[ıi] sonu/};
+  state.days.forEach((day,i)=>{Object.entries(rx).forEach(([m,re])=>{if(day.some(t=>t.mark===m))return;const t=day.find(x=>!x.mark&&!x.wake&&re.test(nrm(x.name)));if(t){t.mark=m;ch=true}});
+    if(!day.some(t=>t.mark==="lunch")){const t=day.find(x=>!x.mark&&!x.wake&&/^[öo][gğ]le aras[ıi]$/.test(nrm(x.name)));if(t){t.mark="lunch";ch=true}}
+    if(day.some(t=>t.mark==="start")&&day.some(t=>t.mark==="end")){const wd=workDays();if(!wd.includes(i)){state.work.days=[...wd,i].sort();ch=true}}});return ch}
 const noWake=()=>!state.days.some(d=>d.some(t=>t.wake));
 if(noWake())applyWake();
-const BUILD="2026-12-10f";
+secSnap();if(fixMarks())setTimeout(save,0);
+const BUILD="2026-12-10g";
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=t.match(/const BUILD="([^"]+)"/);if(!m||m[1]===BUILD)return;if(sessionStorage.getItem("upd")===m[1])return;sessionStorage.setItem("upd",m[1]);save();location.replace(location.pathname+"?v="+m[1]+location.hash)}).catch(()=>{})}
 checkUpdate();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 paintBg();{let pt=0;addEventListener("resize",()=>{clearTimeout(pt);pt=setTimeout(paintBg,250)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBg);new MutationObserver(paintBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}
@@ -1413,8 +1429,12 @@ function mergeRunsInto(dst,src,srcWins,resets){resets=resets||{};
     if(rs.bulk&&(!rd.bulk||rs.bulk.at>rd.bulk.at))rd.bulk=rs.bulk;
     ["ov","skip","later","hide","prevOv"].forEach(f=>{if(rs[f]||rd[f])rd[f]=srcWins?Object.assign({},rd[f]||{},rs[f]||{}):Object.assign({},rs[f]||{},rd[f]||{})})});
   Object.keys(dst).forEach(k=>{if(resets[k]&&(dst[k].startedAt||0)<=resets[k])delete dst[k]});return dst}
-function applyRemote(s){const rs=unionResets(state.resetRuns,s.resetRuns);s.resetRuns=rs;s.runs=mergeRunsInto(state.runs||{},s.runs,true,rs);state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},s);try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}refreshAll()}
-async function fbPush(){if(!fb.doc)return;try{try{const sn=await fb.doc.get();const d=sn.exists&&sn.data();if(d&&d.json){const rem=JSON.parse(d.json),before=JSON.stringify(state.runs);state.resetRuns=unionResets(state.resetRuns,rem.resetRuns);mergeRunsInto(state.runs,rem.runs,false,state.resetRuns);if(JSON.stringify(state.runs)!==before){try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}if(!busyUI())render()}}}catch(e){}await fb.doc.set({json:JSON.stringify(state),at:state.at,email:fb.user.email||""});$("sync").textContent="Eşitlendi ✓"}catch(e){$("sync").textContent="Eşitlenemedi, internet bağlantını kontrol et"}}
+function applyRemote(s){const rs=unionResets(state.resetRuns,s.resetRuns),runs=mergeRunsInto(state.runs||{},s.runs||{},true,rs);const {st,locWon}=mergeState(state,s,true);st.resetRuns=rs;st.runs=runs;st.at=Math.max(state.at||0,s.at||0);
+  state=Object.assign({days:[[],[],[],[],[],[],[]],runs:{},sound:true,at:0,wake:{time:"05:24",shower:"05:14",days:[0,1,2,3,4,5]}},st);try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}secSnap();
+  if(fixMarks())save();refreshAll();if(locWon&&fb.doc){clearTimeout(fb._pt);fb._pt=setTimeout(fbPush,800)}}
+async function fbPush(){if(!fb.doc)return;try{try{const sn=await fb.doc.get();const d=sn.exists&&sn.data();if(d&&d.json){const rem=JSON.parse(d.json),before=JSON.stringify(state.runs);state.resetRuns=unionResets(state.resetRuns,rem.resetRuns);mergeRunsInto(state.runs,rem.runs,false,state.resetRuns);
+      const mg=mergeState(state,rem,false);if(mg.remWon){const keep={runs:state.runs,resetRuns:state.resetRuns,at:state.at};state=Object.assign(mg.st,keep);secSnap()}
+      if(mg.remWon||JSON.stringify(state.runs)!==before){try{localStorage.setItem("gunum",JSON.stringify(state))}catch(e){}if(!busyUI())render()}}}catch(e){}await fb.doc.set({json:JSON.stringify(state),at:state.at,email:fb.user.email||""});$("sync").textContent="Eşitlendi ✓"}catch(e){$("sync").textContent="Eşitlenemedi, internet bağlantını kontrol et"}}
 function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function authMsg(c){return({"auth/invalid-email":"E-posta adresi geçersiz görünüyor.","auth/invalid-credential":"E-posta ya da şifre hatalı.","auth/wrong-password":"Şifre hatalı.","auth/user-not-found":"Bu e-postayla bir hesap yok. “Yeni hesap oluştur”a bas.","auth/email-already-in-use":"Bu e-postayla zaten bir hesap var. “Giriş yap”ı dene.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/missing-password":"Şifreni yaz.","auth/too-many-requests":"Çok fazla deneme oldu, biraz sonra tekrar dene.","auth/network-request-failed":"İnternet bağlantısı yok gibi görünüyor."})[c]||"Bir şeyler ters gitti, tekrar dene."}
 function showAuth(show){$("auth").hidden=!show;if(show)setTimeout(()=>$("auEmail").focus(),50)}
